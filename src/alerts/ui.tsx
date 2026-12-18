@@ -41,7 +41,7 @@ export function Alerts() {
   return (
     <>
       {unseen.length > 0 && (
-        <div role="alert" aria-label="Alerts that went off" className="fixed bottom-10 right-4 z-[96] flex w-80 flex-col gap-2">
+        <div role="alert" aria-label="Alerts that went off" className="fixed bottom-10 right-4 z-[96] flex w-80 flex-col gap-2 phone:bottom-20 phone:left-4 phone:w-auto">
           {unseen.slice(0, 3).map((a) => (
             <div key={a.id} className="sheet flex items-start gap-3 p-3">
               <Logo a={a} size={28} />
@@ -106,9 +106,9 @@ export function AlertsMenu() {
         aria-label={unseen ? `Alerts, ${unseen} new` : "Alerts"}
         title="Alerts"
         aria-expanded={open}
-        className="relative flex size-8 items-center justify-center rounded-lg text-muted hover:bg-white/5 hover:text-text"
+        className="relative flex size-8 phone:size-10 items-center justify-center rounded-lg text-muted hover:bg-white/5 hover:text-text"
       >
-        <BellIcon size={16} />
+        <BellIcon size={16} className="phone:size-5" />
         {unseen > 0 && (
           <span className="num absolute right-0.5 top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-terra px-1 text-[9px] font-semibold text-white">
             {unseen}
@@ -116,7 +116,7 @@ export function AlertsMenu() {
         )}
       </button>
       {open && (
-        <div className="sheet absolute right-0 top-9 z-50 w-[340px] p-1.5">
+        <div className="sheet absolute right-0 top-9 z-50 w-[340px] p-1.5 phone:fixed phone:inset-x-2 phone:top-13 phone:w-auto">
           <div className="flex items-center gap-1 py-1 pl-2.5 pr-1">
             <span className="text-[13px] font-semibold">Alerts</span>
             <button
