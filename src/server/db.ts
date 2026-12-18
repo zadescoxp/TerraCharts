@@ -4,10 +4,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Single local SQLite file used for the backfill cache (and, later, auth and
- * saved workspaces). Lives in ./data so it is easy to wipe.
+ * Single local SQLite file used for the backfill cache, auth and
+ * saved workspaces. Point TERRACHARTS_DATA_DIR at persistent storage.
  */
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.TERRACHARTS_DATA_DIR || path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "terracharts.db");
 
 declare global {
