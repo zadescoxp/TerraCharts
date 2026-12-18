@@ -64,6 +64,15 @@ function heikin(bars: KLineData[], prev?: KLineData | null): KLineData[] {
   return out;
 }
 
+/** Heikin Ashi halves the seed error each bar. Overlap full pages so it
+ * decays below price precision before the first displayed candle. */
+function chartPage(page: BackfillResponse<Candle>, isHA: boolean, before = Infinity) {
+  const bars = page.data.filter((bar) => bar.time < before).map(toK);
+  if (!isHA) return bars;
+  const warmup = page.hasMore && bars.length === PAGE ? 52 : 0;
+  return heikin(bars).slice(warmup);
+}
+
 async function fetchBars(instrumentId: string, res: Resolution, end?: number, limit = PAGE) {
   const qs = new URLSearchParams({ instrument: instrumentId, res, limit: String(limit) });
   if (end) qs.set("end", String(end));
@@ -247,16 +256,16 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
             setStatus("Backfilling…");
             const b = await fetchBars(inst.id, r);
             if (my !== gen) return;
-            const bars = b.data.map(toK);
+            const bars = chartPage(b, isHA);
             // KLineChart v10: "forward" = older bars (left edge), "backward" = newer.
-            callback(isHA ? heikin(bars) : bars, { forward: b.hasMore, backward: false });
+            callback(bars, { forward: b.hasMore, backward: false });
             setStatus("");
           } else if (type === "forward" && timestamp) {
             setStatus("Loading history…");
             const b = await fetchBars(inst.id, r, timestamp);
             if (my !== gen) return;
-            const bars = b.data.map(toK).filter((k) => k.timestamp < timestamp);
-            callback(isHA ? heikin(bars) : bars, { forward: b.hasMore && bars.length > 0, backward: false });
+            const bars = chartPage(b, isHA, timestamp);
+            callback(bars, { forward: b.hasMore && bars.length > 0, backward: false });
             setStatus("");
           } else callback([], false);
         } catch (e) {
