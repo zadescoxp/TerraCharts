@@ -53,12 +53,21 @@ try {
   await a.page.getByTitle("Compare symbol").click();
   await blocked("Sign in to compare symbols on one chart.");
   const chart = await a.page.locator("canvas").first().boundingBox();
-  for (let i = 0; i < 3; i++) {
-    await a.page.keyboard.press("h");
-    await a.page.locator('button[aria-pressed="true"][title^="Horizontal line"]').waitFor();
-    await a.page.mouse.click(chart.x + 200 + i * 60, chart.y + 60 + i * 30);
-    await a.page.locator('button[aria-pressed="true"][title^="Cursor"]').waitFor();
+  await a.page.keyboard.press("h");
+  await a.page.locator('button[aria-pressed="true"][title^="Horizontal line"]').waitFor();
+  await a.page.mouse.click(chart.x + 200, chart.y + 60);
+  await a.page.locator('button[aria-pressed="true"][title^="Cursor"]').waitFor();
+  // The pencil is put down at the limit, without interrupting.
+  await a.page.keyboard.press("p");
+  for (const [y, next] of [[100, "Pencil"], [140, "Cursor"]]) {
+    await a.page.locator('button[aria-pressed="true"][title^="Pencil"]').waitFor();
+    await a.page.mouse.move(chart.x + 200, chart.y + y);
+    await a.page.mouse.down();
+    await a.page.mouse.move(chart.x + 320, chart.y + y + 20, { steps: 12 });
+    await a.page.mouse.up();
+    await a.page.locator(`button[aria-pressed="true"][title^="${next}"]`).waitFor();
   }
+  assert.equal(await a.dialog.count(), 0);
   await a.page.keyboard.press("h");
   await blocked("Sign in to draw more on this chart.");
   // A layout from before the limits: extra windows, indicators and comparisons are locked, not shown.
