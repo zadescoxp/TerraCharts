@@ -13,7 +13,7 @@ async function open(prepare) {
   const page = await context.newPage();
   await page.addInitScript(() => document.addEventListener("terra:chart-ready", (e) => (window.__chart = e.detail)));
   await prepare(page);
-  await page.goto(url);
+  await page.goto(`${url}/terminal`);
   return page;
 }
 const times = (page) => page.evaluate(() => window.__chart?.getDataList().map((b) => b.timestamp) ?? []);
