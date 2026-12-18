@@ -46,6 +46,13 @@ const PRICE_COLS: Col[] = [
   { id: "ask", label: "Ask", title: "Best ask (USD)", get: (q) => fmtPrice(q.ask), cls: "text-down" },
 ];
 
+// Remove lower priority columns symmetrically, preserving the strike in the middle.
+// A selected contract still exposes the omitted fields in its details.
+const PRIORITY = {
+  greeks: ["mark", "delta", "iv", "gamma", "theta", "vega", "bid", "ask", "oi"],
+  prices: ["mark", "iv", "bid", "ask", "bidiv", "askiv", "oi", "delta", "vol"],
+};
+
 export default function OptionChainPanel(props: PanelProps<ChainParams>) {
   const { params, updateParams, setTitle } = props;
   const panel = useOptionsPanel(props);
@@ -80,8 +87,27 @@ export default function OptionChainPanel(props: PanelProps<ChainParams>) {
     if (s && a) s.scrollTop = a.offsetTop - s.clientHeight / 2;
   }, [expiry, panel.base, rows.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const left = [...(view === "greeks" ? COLS_GREEKS : COLS_PRICES), ...PRICE_COLS];
-  const right = [...PRICE_COLS].reverse().concat([...(view === "greeks" ? COLS_GREEKS : COLS_PRICES)].reverse());
+  const container = useRef<HTMLDivElement>(null);
+  const [capacity, setCapacity] = useState(9);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      // Reserve space for the strike and scrollbar, then ~67px per numeric cell.
+      setCapacity(Math.max(1, Math.min(9, Math.floor((entry.contentRect.width - 88) / 134))));
+    });
+    observer.observe(container.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  // Keep bid/ask and their IVs in pairs.
+  const visible = PRIORITY[view].slice(0, capacity);
+  if (visible.includes("bid") && !visible.includes("ask")) {
+    if (view === "prices") visible.splice(1, 1, "ask");
+    else visible.pop();
+  }
+  if (visible.includes("bidiv") && !visible.includes("askiv")) visible.pop();
+  const columns = [...(view === "greeks" ? COLS_GREEKS : COLS_PRICES), ...PRICE_COLS];
+  const left = columns.filter((c) => visible.includes(c.id));
+  const right = [...left].reverse();
   const selected = sel ? rows.find((r) => r.strike === sel.strike)?.[sel.type] : undefined;
   const venueCount = new Set(expQuotes.map((q) => q.venue)).size;
 
@@ -101,7 +127,7 @@ export default function OptionChainPanel(props: PanelProps<ChainParams>) {
   };
 
   return (
-    <div className="flex h-full flex-col text-[12px]">
+    <div ref={container} className="@container flex h-full flex-col text-[12px]">
       <OptionsToolbar
         panel={panel}
         right={
@@ -183,14 +209,14 @@ export default function OptionChainPanel(props: PanelProps<ChainParams>) {
           </div>
         </PanelState>
       </div>
-      {selected && sel && <ContractDetail q={selected} channel={panel.channel} onClose={() => setSel(null)} />}
+      {selected && sel && <ContractDetail hiddenColumns={columns.filter((c) => !visible.includes(c.id))} q={selected} channel={panel.channel} onClose={() => setSel(null)} />}
     </div>
   );
 }
 
-function ContractDetail({ q, channel, onClose }: { q: AggQuote; channel: ReturnType<typeof useOptionsPanel>["channel"]; onClose: () => void }) {
+function ContractDetail({ q, channel, onClose, hiddenColumns }: { hiddenColumns: Col[]; q: AggQuote; channel: ReturnType<typeof useOptionsPanel>["channel"]; onClose: () => void }) {
   // Prefer a venue with OHLC history (Deribit, Binance) for the mini chart.
-  const histQuote = q.quotes.find((x) => x.venue === "deribit") ?? q.quotes.find((x) => x.venue === "binance");
+  const histQuote = q.quotes.find((x) => x.venue === "deribit") ?? q.quotes.find((x) => x.venue === "binance") ?? q.quotes.find((x) => x.venue === "okx");
   const histId = histQuote?.instrumentId;
   const [hist, setHist] = useState<{ id: string; data: Candle[]; error?: string } | null>(null);
   useEffect(() => {
@@ -205,23 +231,28 @@ function ContractDetail({ q, channel, onClose }: { q: AggQuote; channel: ReturnT
   }, [histId]);
   const bars = hist && hist.id === histId ? hist : null;
   const err = bars?.error;
-  const inverse = histQuote?.venue === "deribit" && !histQuote.instrumentId.includes("_USDC");
+  const inverse = histQuote?.venue === "okx" ? !histQuote.instrumentId.includes("-USD_UM-") : histQuote?.venue === "deribit" && !histQuote.instrumentId.includes("_USDC");
   const best = q.quotes.reduce((a, b) => (b.openInterest > a.openInterest ? b : a), q.quotes[0]);
-  const add = (qty: number) =>
+  const add = (qty: number) => {
+    // Keep the strategy contract tied to the venue supplying the entry quote.
+    const venue = qty > 0 ? q.askVenue : q.bidVenue;
+    const side = qty > 0 ? "ask" : "bid";
+    const source = q.quotes.find((x) => x.venue === venue && x[side] === q[side]) ?? best;
     sendLeg(channel, {
-      instrumentId: best.instrumentId,
-      venue: best.venue,
-      base: best.base,
+      instrumentId: source.instrumentId,
+      venue: source.venue,
+      base: source.base,
       expiry: q.expiry,
       strike: q.strike,
       optionType: q.optionType,
       qty,
-      entry: qty > 0 ? q.ask ?? q.mark : q.bid ?? q.mark,
-      iv: q.markIv,
+      entry: q[side] ?? source.mark,
+      iv: source.markIv,
     });
+  };
   return (
-    <div className="flex h-[150px] shrink-0 border-t border-line">
-      <div className="flex w-[300px] shrink-0 flex-col gap-1 overflow-auto border-r border-line p-2">
+    <div className="flex h-[150px] shrink-0 flex-col overflow-auto border-t border-line @min-[490px]:flex-row">
+      <div className="flex h-[149px] w-full @min-[490px]:w-[300px] shrink-0 flex-col gap-1 overflow-auto border-r border-line p-2">
         <div className="flex items-center gap-2">
           <span className="text-[13px] font-semibold">
             {best.base} {fmtExpiry(q.expiry)} {fmtStrike(q.strike)} <span className={q.optionType === "call" ? "text-up" : "text-down"}>{q.optionType === "call" ? "C" : "P"}</span>
@@ -234,6 +265,13 @@ function ContractDetail({ q, channel, onClose }: { q: AggQuote; channel: ReturnT
           </button>
           <button onClick={onClose} className="text-faint hover:text-text"><X size={13} /></button>
         </div>
+        {hiddenColumns.length > 0 && (
+          <div className="num flex flex-wrap gap-x-3 text-[11px]">
+            {hiddenColumns.map((c) => (
+              <span key={c.id} title={c.title}><span className="text-muted">{c.label}</span> {c.get(q)}</span>
+            ))}
+          </div>
+        )}
         <table className="w-full text-[11px]">
           <thead className="text-faint">
             <tr><th className="text-left font-normal">Venue</th><th className="text-right font-normal">Bid</th><th className="text-right font-normal">Ask</th><th className="text-right font-normal">IV</th><th className="text-right font-normal">OI</th></tr>
@@ -251,9 +289,9 @@ function ContractDetail({ q, channel, onClose }: { q: AggQuote; channel: ReturnT
           </tbody>
         </table>
       </div>
-      <div className="min-w-0 flex-1 p-1">
+      <div className="h-[149px] min-w-0 shrink-0 @min-[490px]:flex-1 p-1">
         {!histQuote ? (
-          <div className="flex h-full items-center justify-center text-[11px] text-faint">Price history is available for Deribit and Binance contracts</div>
+          <div className="flex h-full items-center justify-center text-[11px] text-faint">Price history is available for Deribit, OKX and Binance contracts</div>
         ) : err ? (
           <div className="flex h-full items-center justify-center text-[11px] text-faint">{err}</div>
         ) : !bars ? (
