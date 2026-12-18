@@ -197,6 +197,9 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
       locale: "en-US",
     })!;
     chartRef.current = chart;
+    if (process.env.NODE_ENV === "development") {
+      node.dispatchEvent(new CustomEvent("terra:chart-ready", { detail: chart, bubbles: true }));
+    }
     const manager = new DrawingManager(chart, {
       magnet: live.current.params.magnet,
       stayInDrawMode: live.current.params.stayInDrawMode,
