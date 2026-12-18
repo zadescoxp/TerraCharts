@@ -40,7 +40,7 @@ const resOf = (p: { type: PeriodType; span: number }) =>
 
 /** Backfilled series each derivatives indicator reads (for live refresh subscriptions). */
 const DERIV_KINDS: Record<string, SeriesKind[]> = {
-  OI: ["oi"], FUNDING: ["funding"], PFUNDING: ["premium"], LSR: ["lsr"], CVD: ["taker"], BASIS: ["index"],
+  LIQ: ["liquidations"], OI: ["oi"], FUNDING: ["funding"], PFUNDING: ["premium"], LSR: ["lsr"], CVD: ["taker"], BASIS: ["index"],
 };
 const COMPARE_COLORS = [COLORS.teal, COLORS.violet, COLORS.amber, "#4c8dff", "#e8e9ec"];
 const SCALE_AXIS: Record<Scale, string> = { normal: "normal", log: "logarithm", percent: "percentage" };
@@ -337,7 +337,14 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
       const def = INDICATOR_BY_NAME[ind.name];
       const paneId = ind.pane === "main" ? "candle_pane" : `pane_${ind.uid}`;
       const ext: DerivsExtend | undefined = def?.derivs ? { instrumentId: inst.id, res, v: 0 } : undefined;
-      const label = ind.name === "OI"
+      const liqSource = inst.kind !== "perp" ? undefined :
+        inst.venue === "bybit" ? "recorded" :
+        inst.venue === "binance" ? "sampled" :
+        inst.venue === "okx" && inst.linear ? "recent" :
+        inst.venue === "gate" && res !== "1m" && res !== "3m" ? "Gate" : undefined;
+      const label = ind.name === "LIQ"
+        ? { shortName: liqSource ? `Liquidations USD (${liqSource})` : "Liquidations unavailable" }
+        : ind.name === "OI"
         ? { shortName: `Open Interest (${inst.venue === "bybit" || inst.venue === "okx" ? inst.base : "USD"})` }
         : {};
       const styles = ind.colors?.length ? { lines: ind.colors.map((color) => ({ color })) } : undefined;
