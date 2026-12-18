@@ -196,6 +196,7 @@ body:has(.landing) {
   .landing-left .landing-copy { order: 0; }
   .landing-slot, .landing-full .landing-slot { height: min(64vh, 520px); }
   .landing-source { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 72px; }
+  .landing-source pre { padding: 16px; font-size: clamp(11px, 3.4vw, 14px); }
   .landing-end { grid-template-columns: 1fr; align-content: center; gap: 12px; }
   .landing-mark { width: 76vw; justify-self: center; }
 }
