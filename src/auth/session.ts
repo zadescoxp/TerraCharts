@@ -1,5 +1,6 @@
 import "server-only";
 import { auth, ensureAuthSchema } from "./server";
+import { kindeEnabled, kindeUser } from "./kinde";
 
 export interface SessionUser {
   id: string;
@@ -11,6 +12,7 @@ export interface SessionUser {
 /** The signed-in user for a request, or null. */
 export async function getSessionUser(req: Request): Promise<SessionUser | null> {
   await ensureAuthSchema();
+  if (kindeEnabled()) return kindeUser();
   const s = await auth().api.getSession({ headers: req.headers });
   if (!s?.user) return null;
   const { id, name, email, image } = s.user;
