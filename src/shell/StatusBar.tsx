@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { liveStats } from "@/data/live/hub";
+import { useSettings, zoneLabel, zoneOf } from "@/core/settings";
 import { useWorkspace } from "@/core/workspace";
 import { VENUE_LABEL } from "@/data/logos";
 import type { Venue } from "@/core/types";
@@ -51,6 +52,7 @@ function useHealth() {
 export function StatusBar() {
   const count = useWorkspace((s) => Object.keys(s.instruments).length);
   const health = useHealth();
+  const zone = useSettings((s) => s.timezone);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -85,7 +87,7 @@ export function StatusBar() {
         {text}
       </span>
       <span className="num text-faint">{count.toLocaleString()} markets</span>
-      <span className="num ml-auto text-faint">{now.toISOString().slice(11, 19)} UTC</span>
+      <span className="num ml-auto text-faint">{now.toLocaleTimeString("en-GB", { timeZone: zoneOf(zone) })} {zone === "UTC" ? "UTC" : zone === "local" ? "local" : zoneLabel(zone)}</span>
     </footer>
   );
 }
