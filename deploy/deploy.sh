@@ -23,7 +23,7 @@ tar -C "$WORK" -c package.json package-lock.json | $SSH "$SERVER" "LOCK=$LOCK ba
   M=/opt/terracharts/modules/\$LOCK
   mkdir -p \$M.new && tar -x -C \$M.new
   if [ ! -d \$M ]; then
-    command -v make g++ python3 >/dev/null || { sudo apt-get -o DPkg::Lock::Timeout=300 update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y -qq build-essential python3 >/dev/null; }
+    { command -v make && command -v g++ && command -v python3; } >/dev/null || { sudo apt-get -o DPkg::Lock::Timeout=300 update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y -qq build-essential python3 >/dev/null; }
     (cd \$M.new && npm ci --omit=dev --no-audit --no-fund --loglevel=error) && mv \$M.new \$M
   else rm -rf \$M.new; fi'" &
 PACKAGES=$!
