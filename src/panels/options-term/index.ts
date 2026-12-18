@@ -9,7 +9,7 @@ registerPanel<TermParams>({
   title: "Term Structure",
   category: "options",
   icon: ChartNoAxesCombined,
-  description: "ATM IV by expiry per venue, with DVOL and realised-vol history.",
+  description: "Implied volatility by expiry",
   component: lazy(() => import("./TermStructurePanel")),
   defaultParams: { channel: "terra", range: "30D", byVenue: true },
   keywords: ["term structure","atm","dvol","realised","contango","backwardation"],
