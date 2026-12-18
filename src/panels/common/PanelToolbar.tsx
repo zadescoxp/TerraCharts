@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { LINK_CHANNELS, type LinkChannel, useWorkspace } from "@/core/workspace";
 import type { Instrument } from "@/core/types";
+import { AssetLogo } from "@/data/logos";
 import { usePalette } from "@/shell/palette";
 
 const CH_COLOR: Record<LinkChannel, string> = {
@@ -44,6 +45,7 @@ export function InstrumentButton({
     >
       {inst ? (
         <>
+          <AssetLogo inst={inst} size={18} />
           {inst.label}
           <span className="text-[11px] font-normal capitalize text-muted">{inst.venue}</span>
         </>
