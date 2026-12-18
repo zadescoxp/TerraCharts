@@ -66,7 +66,7 @@ export function IndicatorDialog({
                 {active.map((i) => (
                   <div key={i.uid} className="group flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-muted hover:bg-white/5">
                     <span className={cx("truncate", i.hidden && "opacity-50")}>{INDICATOR_BY_NAME[i.name]?.title ?? i.name}</span>
-                    <span className="ml-auto hidden items-center gap-0.5 group-hover:flex">
+                    <span className="ml-auto hidden items-center gap-0.5 group-hover:flex phone:flex">
                       <button title="Settings" onClick={() => onEdit(i.uid)} className="hover:text-text">
                         <Settings2 size={12} />
                       </button>
