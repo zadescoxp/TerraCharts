@@ -45,12 +45,14 @@ export class ApiError extends Error {
 }
 
 async function call<T>(method: string, url: string, body?: unknown, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (body !== undefined) headers.set("content-type", "application/json");
   const r = await fetch(url, {
     method,
     credentials: "same-origin",
-    headers: body !== undefined ? { "content-type": "application/json" } : undefined,
     body: body !== undefined ? JSON.stringify(body) : undefined,
     ...init,
+    headers,
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new ApiError(r.status, (data as { error?: string }).error ?? r.statusText);
@@ -75,9 +77,9 @@ export const workspacesApi = {
  * `get` resolves null when the key is not set.
  */
 export const prefsApi = {
-  get: async <T = unknown>(key: string): Promise<{ value: T; updatedAt: number } | null> => {
+  get: async <T = unknown>(key: string, init?: RequestInit): Promise<{ value: T; updatedAt: number } | null> => {
     try {
-      return await call<{ value: T; updatedAt: number }>("GET", `/api/user/prefs/${encodeURIComponent(key)}`);
+      return await call<{ value: T; updatedAt: number }>("GET", `/api/user/prefs/${encodeURIComponent(key)}`, undefined, init);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
