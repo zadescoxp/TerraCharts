@@ -1,22 +1,38 @@
 "use client";
 
-import { VENUES, type Instrument } from "@/core/types";
+import { VENUES, type Instrument, type Venue } from "@/core/types";
 import { useWorkspace } from "@/core/workspace";
 import { useTickers } from "./live/tickers";
 
 let loading: Promise<Instrument[]> | null = null;
 
+async function loadVenue(venue: Venue) {
+  const response = await fetch(`/api/instruments?venue=${venue}`);
+  if (!response.ok) throw new Error(`${venue} catalog unavailable`);
+  const list: Instrument[] = await response.json();
+  useWorkspace.getState().putInstruments(list);
+  return list;
+}
+
+/** Keep asking for a venue that was down at startup, so its markets appear without a reload. */
+const retrying = new Set<Venue>();
+function retryVenue(venue: Venue, attempt = 0) {
+  if (attempt === 0 && retrying.has(venue)) return;
+  retrying.add(venue);
+  setTimeout(() => {
+    loadVenue(venue).then(
+      () => retrying.delete(venue),
+      () => retryVenue(venue, attempt + 1),
+    );
+  }, Math.min(120_000, 5_000 * 2 ** attempt));
+}
+
 /** Load (once) the full futures/perp universe and cache it in the workspace store. */
 export function loadInstruments(): Promise<Instrument[]> {
   if (!loading) {
     // Populate each venue as soon as it responds, even if another is offline.
-    loading = Promise.allSettled(VENUES.map(async (venue) => {
-      const response = await fetch(`/api/instruments?venue=${venue}`);
-      if (!response.ok) throw new Error(`${venue} catalog unavailable`);
-      const list: Instrument[] = await response.json();
-      useWorkspace.getState().putInstruments(list);
-      return list;
-    })).then((results) => {
+    loading = Promise.allSettled(VENUES.map(loadVenue)).then((results) => {
+      results.forEach((r, i) => r.status === "rejected" && retryVenue(VENUES[i]));
       const list = results.flatMap((r) => r.status === "fulfilled" ? r.value : []);
       if (!list.length) {
         loading = null;
