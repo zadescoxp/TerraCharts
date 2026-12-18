@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Loader2, Lock, X } from "lucide-react";
 import { FEATURE_COPY, useEntitlements } from "@/core/entitlements";
-import { authClient, loadProviders, type OAuthProviders } from "@/auth/client";
+import { LogoMark } from "./Logo";
+import { authClient, loadProviders, startKinde, type OAuthProviders } from "@/auth/client";
 
 /**
  * Sign-in / create-account modal. Opened by `gate(feature)` (contextual copy
@@ -52,25 +53,40 @@ function errorText(e: { status?: number; code?: string; message?: string } | nul
 
 export function SignInDialog() {
   const prompt = useEntitlements((s) => s.prompt);
-  return prompt ? <SignInBody prompt={prompt} /> : null;
+  // Kinde could not complete the sign-in and sent the visitor back.
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("signin") !== "failed") return;
+    url.searchParams.delete("signin");
+    window.history.replaceState(null, "", url);
+    const t = setTimeout(() => {
+      setFailed(true);
+      useEntitlements.getState().openPrompt("manual");
+    });
+    return () => clearTimeout(t);
+  }, []);
+  return prompt ? <SignInBody prompt={prompt} failed={failed} /> : null;
 }
 
-function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntitlements.getState>["prompt"]> }) {
+function SignInBody({ prompt, failed }: { prompt: NonNullable<ReturnType<typeof useEntitlements.getState>["prompt"]>; failed: boolean }) {
   const closePrompt = useEntitlements((s) => s.closePrompt);
   const [tab, setTab] = useState<Tab>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [busy, setBusy] = useState<null | "email" | "github" | "google">(null);
-  const [error, setError] = useState<string | null>(null);
-  const [providers, setProviders] = useState<OAuthProviders>({ github: false, google: false });
+  const [busy, setBusy] = useState<null | "email" | "github" | "google" | Tab>(null);
+  const [error, setError] = useState<string | null>(failed ? "Sign-in did not finish. Try again." : null);
+  const [providers, setProviders] = useState<OAuthProviders | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void loadProviders().then(setProviders);
-    emailRef.current?.focus();
+    loadProviders().then(setProviders, (e: Error) => setError(`${e.message}. Close this and try again.`));
   }, []);
+  useEffect(() => {
+    if (providers && !providers.kinde) emailRef.current?.focus();
+  }, [providers]);
 
   const copy =
     prompt === "manual"
@@ -117,7 +133,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
     // On success the browser navigates to the provider.
   };
 
-  const anyOAuth = providers.github || providers.google;
+  const anyOAuth = providers?.github || providers?.google;
 
   return (
     <div
@@ -129,7 +145,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
         role="dialog"
         aria-modal="true"
         aria-labelledby="signin-title"
-        className="relative w-[400px] max-w-[92vw] rounded-2xl border border-line-strong bg-overlay p-6 shadow-2xl"
+        className="relative w-[400px] max-w-[92vw] sheet p-6"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <button
@@ -140,6 +156,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
           <X size={16} />
         </button>
 
+        <LogoMark size={28} className="mb-4" />
         <h2 id="signin-title" className="text-lg font-semibold">
           {tab === "signin" ? "Sign in to TerraCharts" : "Create your TerraCharts account"}
         </h2>
@@ -148,6 +165,38 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
           {copy}
         </p>
 
+        {!providers && !error && <Loader2 size={16} className="mx-auto mt-6 animate-spin text-muted" />}
+        {error && !(providers && !providers.kinde) && (
+          <p role="alert" className="mt-4 rounded-lg bg-down-soft px-3 py-2 text-[12px] text-down">{error}</p>
+        )}
+        {providers?.kinde && (
+          <div className="mt-5 flex flex-col gap-2">
+            {(
+              [
+                ["signup", "register", "Create account"],
+                ["signin", "login", "Sign in"],
+              ] as const
+            ).map(([id, flow, label]) => (
+              <button
+                key={id}
+                type="button"
+                autoFocus={id === "signin"}
+                disabled={!!busy}
+                onClick={() => {
+                  setBusy(id);
+                  startKinde(flow);
+                }}
+                className={`flex h-10 items-center justify-center gap-2 rounded-lg text-[13px] font-semibold disabled:opacity-60 ${id === "signup" ? "btn-primary" : "border border-line-strong bg-surface hover:bg-raised"}`}
+              >
+                {busy === id && <Loader2 size={14} className="animate-spin" />}
+                {label}
+              </button>
+            ))}
+            <p className="mt-2 text-center text-[12px] text-muted">You continue on our secure sign-in page, then come straight back.</p>
+          </div>
+        )}
+
+        {providers && !providers.kinde && (<>
         <div className="mt-5 grid grid-cols-2 rounded-lg border border-line bg-surface p-0.5 text-[13px]">
           {(
             [
@@ -169,7 +218,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
         {anyOAuth && (
           <>
             <div className="mt-4 flex flex-col gap-2">
-              {providers.github && (
+              {providers?.github && (
                 <button
                   type="button"
                   disabled={!!busy}
@@ -180,7 +229,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
                   Continue with GitHub
                 </button>
               )}
-              {providers.google && (
+              {providers?.google && (
                 <button
                   type="button"
                   disabled={!!busy}
@@ -192,7 +241,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
                 </button>
               )}
             </div>
-            <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-faint">
+            <div className="my-4 flex items-center gap-3 text-[12px] text-faint">
               <span className="h-px flex-1 bg-line" />
               or with email
               <span className="h-px flex-1 bg-line" />
@@ -257,7 +306,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
           <button
             type="submit"
             disabled={!!busy}
-            className="mt-1 flex h-9 items-center justify-center gap-2 rounded-lg bg-accent-gradient text-[13px] font-semibold text-white disabled:opacity-60"
+            className="mt-1 flex h-9 items-center justify-center gap-2 rounded-lg btn-primary text-[13px] font-semibold text-white disabled:opacity-60"
           >
             {busy === "email" && <Loader2 size={14} className="animate-spin" />}
             {tab === "signin" ? "Sign in" : "Create account"}
@@ -274,6 +323,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
             {tab === "signin" ? "Create an account" : "Sign in"}
           </button>
         </p>
+        </>)}
       </div>
     </div>
   );
