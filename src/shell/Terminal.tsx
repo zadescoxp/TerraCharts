@@ -8,6 +8,7 @@ import { registerCommand } from "@/core/commands";
 import { listPanels } from "@/core/panels";
 import { gate } from "@/core/entitlements";
 import { loadInstruments } from "@/data/instruments";
+import { applySnapshot, takeSnapshot } from "@/auth/workspaceSync";
 import { PanelHost } from "./PanelHost";
 import { TopBar } from "./TopBar";
 import { StatusBar } from "./StatusBar";
@@ -29,22 +30,46 @@ export function Terminal() {
       let restored = false;
       if (saved) {
         try {
-          e.api.fromJSON(JSON.parse(saved));
+          const value = JSON.parse(saved);
+          // Older releases stored the Dockview layout without its linked markets.
+          applySnapshot(e.api, value.layout ? value : { layout: value, links: {} });
           restored = e.api.panels.length > 0;
         } catch {
           restored = false;
         }
       }
       if (!restored) applyDefaultLayout(e.api);
-      // Autosave the working layout locally (named/synced workspaces are gated).
-      let t: ReturnType<typeof setTimeout>;
-      e.api.onDidLayoutChange(() => {
-        clearTimeout(t);
-        t = setTimeout(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(e.api.toJSON())), 400);
-      });
     },
     [setApi],
   );
+
+  const api = useWorkspace((s) => s.api);
+  useEffect(() => {
+    if (!api) return;
+    // Autosave the working layout locally (named/synced workspaces are gated).
+    let t: ReturnType<typeof setTimeout>;
+    const save = () => {
+      clearTimeout(t);
+      try {
+        localStorage.setItem(LAYOUT_KEY, JSON.stringify(takeSnapshot(api)));
+      } catch { /* storage disabled or full */ }
+    };
+    const schedule = () => {
+      clearTimeout(t);
+      t = setTimeout(save, 400);
+    };
+    const layout = api.onDidLayoutChange(schedule);
+    const unsubscribe = useWorkspace.subscribe((s, prev) => {
+      if (s.channels !== prev.channels || s.optionsUnderlying !== prev.optionsUnderlying) schedule();
+    });
+    window.addEventListener("pagehide", save);
+    return () => {
+      clearTimeout(t);
+      layout.dispose();
+      unsubscribe();
+      window.removeEventListener("pagehide", save);
+    };
+  }, [api]);
 
   // Global shortcuts.
   useEffect(() => {
