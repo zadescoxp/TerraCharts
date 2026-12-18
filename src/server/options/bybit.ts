@@ -2,25 +2,15 @@ import "server-only";
 import { RestClientV5 } from "bybit-api";
 import type { OptionQuote } from "@/core/types";
 import { db } from "@/server/db";
-import { persistBybitTrades } from "./bybitTrades";
-import { finalizeQuote, mapLimit, num, parseDmy, pos, type VenueChain } from "./common";
+import { bybitFlow, parseBybitOption, persistBybitTrades } from "./bybitTrades";
+import { finalizeQuote, mapLimit, num, pos, type VenueChain } from "./common";
 
 // Public market data via Siebly's bybit-api SDK. Bybit options are USDT/USDC
 // settled, quoted in USD, and ship greeks + IV in the ticker.
 const client = new RestClientV5({});
 
 /** Candidate base coins; `bybitBases()` keeps the ones that list options. */
-const CANDIDATES = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "MNT"];
-
-/** "BTC-26MAR27-65000-C-USDT" or "BTC-26MAR27-65000-C". */
-function parse(symbol: string) {
-  const p = symbol.split("-");
-  if (p.length < 4) return null;
-  const expiry = parseDmy(p[1]);
-  const strike = Number(p[2]);
-  if (!Number.isFinite(expiry) || !(strike > 0)) return null;
-  return { base: p[0], expiry, strike, optionType: p[3] === "C" ? ("call" as const) : ("put" as const) };
-}
+const bybitOptionCoins = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "MNT"];
 
 export async function bybitChain(base: string): Promise<VenueChain> {
   const now = Date.now();
@@ -30,7 +20,7 @@ export async function bybitChain(base: string): Promise<VenueChain> {
   const quotes: OptionQuote[] = [];
   let index: number | undefined;
   for (const t of list) {
-    const p = parse(t.symbol);
+    const p = parseBybitOption(t.symbol);
     if (!p) continue;
     index ??= pos(t.indexPrice);
     const q = finalizeQuote(
@@ -68,7 +58,7 @@ export async function bybitChain(base: string): Promise<VenueChain> {
 
 export async function bybitBases() {
   const found = await Promise.all(
-    CANDIDATES.map(async (b) => {
+    bybitOptionCoins.map(async (b) => {
       try {
         const r: any = await client.getTickers({ category: "option", baseCoin: b });
         return r.retCode === 0 && r.result?.list?.length ? b : null;
@@ -104,6 +94,52 @@ export async function bybitOptionTrades(symbol: string) {
   return r.result.list;
 }
 
+/** Save the latest base-wide prints (up to 1,000). */
+async function collectBase(baseCoin: string) {
+  // V5 allows an empty symbol for option base-wide queries.
+  const r = await client.getPublicTradingHistory({ category: "option", symbol: "", baseCoin, limit: 1000 });
+  if (r.retCode !== 0) throw new Error(`bybit ${r.retMsg}`);
+  persistBybitTrades(db(), r.result.list.filter((t) => t.symbol.startsWith(baseCoin + "-")));
+}
+
+/**
+ * Base-wide requests stop at 1,000 prints, but each contract returns its own
+ * last 1,000. Read every traded contract once per server start to recover
+ * prints from before the server ran or while it was down.
+ */
+async function seedBase(baseCoin: string) {
+  const r: any = await client.getTickers({ category: "option", baseCoin });
+  if (r.retCode !== 0) throw new Error(`bybit ${r.retMsg}`);
+  const symbols = (r.result.list as any[]).filter((t) => Number(t.totalVolume) > 0).map((t) => String(t.symbol));
+  let failed = 0;
+  await mapLimit(symbols, 4, async (symbol) => {
+    try {
+      persistBybitTrades(db(), await bybitOptionTrades(symbol));
+    } catch {
+      failed++;
+    }
+  });
+  if (failed) console.warn(`[bybit-history] ${baseCoin}: ${failed}/${symbols.length} contracts could not be backfilled`);
+}
+
+const refreshes = new Map<string, { at: number; done: Promise<void> }>();
+
+/** Flow for a base: top up from the venue (shared, at most every 5 s), then read saved prints. */
+export async function bybitTrades(base: string, end: number, since: number, limit: number, minPremium: number) {
+  let failure: Error | undefined;
+  if (end >= Date.now() - 60_000 && (bybitOptionCoins as readonly string[]).includes(base)) {
+    let r = refreshes.get(base);
+    if (!r || Date.now() - r.at > 5000) {
+      r = { at: Date.now(), done: collectBase(base) };
+      refreshes.set(base, r);
+    }
+    await r.done.catch((e) => (failure = e as Error));
+  }
+  const flow = bybitFlow(db(), base, end, since, limit, minPremium);
+  if (failure && flow.recordedSince == null) throw failure;
+  return failure ? { ...flow, source: "cache" as const } : flow;
+}
+
 declare global {
   var __terraBybitHistory: ReturnType<typeof setInterval> | undefined;
 }
@@ -114,6 +150,7 @@ export function startBybitOptionHistory() {
   let running = false;
   let bases: string[] = [];
   let refreshAt = 0;
+  const seeded = new Set<string>();
   const tick = async () => {
     if (running) return;
     running = true;
@@ -127,14 +164,20 @@ export function startBybitOptionHistory() {
       }
       await mapLimit(bases, 2, async (baseCoin) => {
         try {
-          // V5 allows an empty symbol for option base-wide queries.
-          const r = await client.getPublicTradingHistory({ category: "option", symbol: "", baseCoin, limit: 1000 });
-          if (r.retCode !== 0) throw new Error(r.retMsg);
-          persistBybitTrades(db(), r.result.list.filter((t) => t.symbol.startsWith(baseCoin + "-")));
+          await collectBase(baseCoin);
         } catch (e) {
           console.warn(`[bybit-history] ${baseCoin}: ${(e as Error).message}`);
         }
       });
+      for (const base of bases) {
+        if (seeded.has(base)) continue;
+        try {
+          await seedBase(base);
+          seeded.add(base);
+        } catch (e) {
+          console.warn(`[bybit-history] ${base}: ${(e as Error).message}`);
+        }
+      }
     } finally {
       running = false;
     }
