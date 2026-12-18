@@ -14,8 +14,8 @@ import type { VenueConnector } from "./types";
 
 export const CONNECTORS: Partial<Record<Venue, VenueConnector>> = { binance, bybit, okx, deribit, hyperliquid, bitget, gate };
 
-/** Bump when enrichment rules change so cached lists are rebuilt. */
-const CATALOG_VERSION = 7;
+/** Bump when enrichment rules or logos.json change so cached lists are rebuilt. */
+const CATALOG_VERSION = 11;
 const TTL = 30 * 60_000;
 /** Connectors that enrich with venue hints themselves (a second pass would drop the hint). */
 const SELF_ENRICHED = new Set<Venue>(["hyperliquid", "bitget", "gate"]);
