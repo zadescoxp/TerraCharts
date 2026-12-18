@@ -257,7 +257,7 @@ export default function StrategyPanel(props: PanelProps<StrategyParams>) {
             </div>
             <div className="max-h-[38%] shrink-0 overflow-auto border-t border-line">
               <table className="w-full border-collapse">
-                <thead className="sticky top-0 bg-surface text-[10px] uppercase tracking-wide text-faint">
+                <thead className="sticky top-0 bg-surface text-[11px] text-faint">
                   <tr className="border-b border-line">
                     <th className="px-2 py-1 text-left font-medium">Qty</th>
                     <th className="px-2 py-1 text-left font-medium">Contract</th>
