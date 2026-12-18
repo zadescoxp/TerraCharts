@@ -10,6 +10,12 @@ const OI_PERIODS: Partial<Record<Resolution, string>> = {
   "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "12h": "12h", "1d": "1d",
 };
 
+/** Binance `underlyingType` → asset class (EQUITY, KR_EQUITY, HK_EQUITY… are all stock perps). */
+const BINANCE_CLASS: Record<string, Instrument["assetClass"]> = {
+  EQUITY: "us-stock", KR_EQUITY: "us-stock", HK_EQUITY: "us-stock", CN_EQUITY: "us-stock", TW_EQUITY: "us-stock",
+  COMMODITY: "commodity", FX: "fx",
+};
+
 export const binance: VenueConnector = {
   maxKlines: 1500,
 
@@ -18,7 +24,8 @@ export const binance: VenueConnector = {
     const out: Instrument[] = [];
     for (const s of info.symbols as any[]) {
       if (s.status !== "TRADING") continue;
-      const isPerp = s.contractType === "PERPETUAL";
+      // TradFi perps (stocks, commodities, FX) use contractType TRADIFI_PERPETUAL.
+      const isPerp = s.contractType === "PERPETUAL" || s.contractType === "TRADIFI_PERPETUAL";
       const isFuture = s.contractType === "CURRENT_QUARTER" || s.contractType === "NEXT_QUARTER";
       if (!isPerp && !isFuture) continue;
       const pf = s.filters.find((f: any) => f.filterType === "PRICE_FILTER");
@@ -33,7 +40,7 @@ export const binance: VenueConnector = {
         venueSymbol: s.symbol,
         base,
         quote: s.quoteAsset,
-        assetClass: s.underlyingType === "TRADIFI" ? "us-stock" : assetClassOf(base),
+        assetClass: BINANCE_CLASS[s.underlyingType] ?? assetClassOf(base),
         linear: true,
         expiry: isFuture ? Number(s.deliveryDate) : undefined,
         tickSize: tick,

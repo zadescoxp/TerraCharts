@@ -1,0 +1,118 @@
+// GENERATED from order-flow-tracker (lib/config/stockListings.ts, coinListings.ts,
+// public/stocks, public/coins) — same author, Apache-2.0. Measured 2026-12-03.
+// US stocks / ETFs / pre-IPO names traded as perps, with each venue's own
+// contract symbol, plus display names for well-known coins. Regenerate rather
+// than hand-edit; add one-off fixes in ./overrides.ts.
+
+export type StockKind = "stock" | "etf" | "leveraged-etf" | "pre-ipo";
+export interface StockListing {
+  ticker: string;
+  name: string;
+  kind: StockKind;
+  /** venue → the venue's own contract symbol */
+  venues: Partial<Record<string, string>>;
+}
+
+export const STOCK_LISTINGS: StockListing[] = [
+  {"ticker":"SOXL","name":"Direxion Daily Semiconductor Bull 3X","kind":"leveraged-etf","venues":{"binance":"SOXLUSDT","bybit":"SOXLUSDT","okx":"SOXL-USDT-SWAP","bitget":"SOXLUSDT","gate":"SOXL_USDT","hyperliquid":"xyz:SOXL"}},
+  {"ticker":"SNDK","name":"Sandisk","kind":"stock","venues":{"binance":"SNDKUSDT","bybit":"SNDKUSDT","okx":"SNDK-USDT-SWAP","bitget":"SNDKUSDT","gate":"SNDK_USDT","hyperliquid":"xyz:SNDK"}},
+  {"ticker":"ANT","name":"Anthropic","kind":"pre-ipo","venues":{"binance":"ANTUSDT","bybit":"ANTUSDT","bitget":"ANTUSDT","gate":"ANT_USDT","hyperliquid":"xyz:ANT"}},
+  {"ticker":"NVDA","name":"NVIDIA","kind":"stock","venues":{"binance":"NVDAUSDT","bybit":"NVDAUSDT","okx":"NVDA-USDT-SWAP","bitget":"NVDAUSDT","gate":"NVDA_USDT","hyperliquid":"xyz:NVDA"}},
+  {"ticker":"SOXS","name":"Direxion Daily Semiconductor Bear 3X","kind":"leveraged-etf","venues":{"binance":"SOXSUSDT","bybit":"SOXSUSDT","okx":"SOXS-USDT-SWAP","bitget":"SOXSUSDT","gate":"SOXS_USDT","hyperliquid":"xyz:SOXS"}},
+  {"ticker":"MU","name":"Micron","kind":"stock","venues":{"binance":"MUUSDT","bybit":"MUUSDT","okx":"MU-USDT-SWAP","bitget":"MUUSDT","gate":"MU_USDT","hyperliquid":"xyz:MU"}},
+  {"ticker":"KORU","name":"Direxion Daily South Korea Bull 3X","kind":"leveraged-etf","venues":{"binance":"KORUUSDT","bybit":"KORUUSDT","okx":"KORU-USDT-SWAP","bitget":"KORUUSDT","gate":"KORU_USDT","hyperliquid":"xyz:KORU"}},
+  {"ticker":"MSTR","name":"Strategy","kind":"stock","venues":{"binance":"MSTRUSDT","bybit":"MSTRUSDT","okx":"MSTR-USDT-SWAP","bitget":"MSTRUSDT","gate":"MSTR_USDT","hyperliquid":"xyz:MSTR"}},
+  {"ticker":"SKHY","name":"","kind":"stock","venues":{"binance":"SKHYUSDT","bybit":"SKHYUSDT","okx":"SKHY-USDT-SWAP","bitget":"SKHYUSDT","gate":"SKHY_USDT","hyperliquid":"xyz:SKHY"}},
+  {"ticker":"SNXX","name":"","kind":"etf","venues":{"binance":"SNXXUSDT","bybit":"SNXXUSDT","okx":"SNXX-USDT-SWAP","bitget":"SNXXUSDT","gate":"SNXX_USDT","hyperliquid":"xyz:SNXX"}},
+  {"ticker":"QQQ","name":"Invesco QQQ","kind":"etf","venues":{"binance":"QQQUSDT","bybit":"QQQUSDT","okx":"QQQ-USDT-SWAP","bitget":"QQQUSDT","gate":"QQQ_USDT"}},
+  {"ticker":"SPCX","name":"SpaceX","kind":"pre-ipo","venues":{"binance":"SPCXUSDT","bybit":"SPCXUSDT","okx":"SPCX-USDT-SWAP","bitget":"SPCXUSDT","gate":"SPCX_USDT","hyperliquid":"xyz:SPCX"}},
+  {"ticker":"CRCL","name":"Circle","kind":"stock","venues":{"binance":"CRCLUSDT","bybit":"CRCLUSDT","okx":"CRCL-USDT-SWAP","bitget":"CRCLUSDT","gate":"CRCL_USDT","hyperliquid":"xyz:CRCL"}},
+  {"ticker":"GOOGL","name":"Alphabet","kind":"stock","venues":{"binance":"GOOGLUSDT","bybit":"GOOGLUSDT","okx":"GOOGL-USDT-SWAP","bitget":"GOOGLUSDT","gate":"GOOGL_USDT","hyperliquid":"xyz:GOOGL"}},
+  {"ticker":"DRAM","name":"","kind":"etf","venues":{"binance":"DRAMUSDT","bybit":"DRAMUSDT","okx":"DRAM-USDT-SWAP","bitget":"DRAMUSDT","gate":"DRAM_USDT","hyperliquid":"xyz:DRAM"}},
+  {"ticker":"INTC","name":"Intel","kind":"stock","venues":{"binance":"INTCUSDT","bybit":"INTCUSDT","okx":"INTC-USDT-SWAP","bitget":"INTCUSDT","gate":"INTC_USDT","hyperliquid":"xyz:INTC"}},
+  {"ticker":"TQQQ","name":"ProShares UltraPro QQQ","kind":"leveraged-etf","venues":{"binance":"TQQQUSDT","bybit":"TQQQUSDT","okx":"TQQQ-USDT-SWAP","bitget":"TQQQUSDT"}},
+  {"ticker":"NBIS","name":"Nebius","kind":"stock","venues":{"binance":"NBISUSDT","bybit":"NBISUSDT","okx":"NBIS-USDT-SWAP","bitget":"NBISUSDT","gate":"NBIS_USDT","hyperliquid":"xyz:NBIS"}},
+  {"ticker":"EWY","name":"iShares MSCI South Korea ETF","kind":"etf","venues":{"binance":"EWYUSDT","bybit":"EWYUSDT","okx":"EWY-USDT-SWAP","bitget":"EWYUSDT","gate":"EWY_USDT","hyperliquid":"xyz:EWY"}},
+  {"ticker":"TSLA","name":"Tesla","kind":"stock","venues":{"binance":"TSLAUSDT","bybit":"TSLAUSDT","okx":"TSLA-USDT-SWAP","bitget":"TSLAUSDT","gate":"TSLA_USDT","hyperliquid":"xyz:TSLA"}},
+  {"ticker":"SPY","name":"SPDR S&P 500 ETF","kind":"etf","venues":{"binance":"SPYUSDT","bybit":"SPYUSDT","okx":"SPY-USDT-SWAP","bitget":"SPYUSDT","gate":"SPY_USDT"}},
+  {"ticker":"COIN","name":"Coinbase","kind":"stock","venues":{"binance":"COINUSDT","bybit":"COINUSDT","okx":"COIN-USDT-SWAP","bitget":"COINUSDT","gate":"COIN_USDT","hyperliquid":"xyz:COIN"}},
+  {"ticker":"AMD","name":"AMD","kind":"stock","venues":{"binance":"AMDUSDT","bybit":"AMDSTOCKUSDT","okx":"AMD-USDT-SWAP","bitget":"AMDUSDT","gate":"AMD_USDT","hyperliquid":"xyz:AMD"}},
+  {"ticker":"MUU","name":"Direxion Daily MU Bull 2X","kind":"leveraged-etf","venues":{"binance":"MUUUSDT","bybit":"MUUUSDT","okx":"MUU-USDT-SWAP","bitget":"MUUUSDT","gate":"MUU_USDT","hyperliquid":"xyz:MUU"}},
+  {"ticker":"AAPL","name":"Apple","kind":"stock","venues":{"binance":"AAPLUSDT","bybit":"AAPLUSDT","okx":"AAPL-USDT-SWAP","bitget":"AAPLUSDT","gate":"AAPL_USDT","hyperliquid":"xyz:AAPL"}},
+  {"ticker":"MRVL","name":"Marvell","kind":"stock","venues":{"binance":"MRVLUSDT","bybit":"MRVLUSDT","okx":"MRVL-USDT-SWAP","bitget":"MRVLUSDT","gate":"MRVL_USDT","hyperliquid":"xyz:MRVL"}},
+  {"ticker":"CRWV","name":"CoreWeave","kind":"stock","venues":{"binance":"CRWVUSDT","bybit":"CRWVUSDT","okx":"CRWV-USDT-SWAP","bitget":"CRWVUSDT","gate":"CRWV_USDT","hyperliquid":"xyz:CRWV"}},
+  {"ticker":"BE","name":"Bloom Energy","kind":"stock","venues":{"binance":"BEUSDT","bybit":"BEUSDT","okx":"BE-USDT-SWAP","bitget":"BEUSDT","gate":"BE_USDT","hyperliquid":"xyz:BE"}},
+  {"ticker":"CBRS","name":"Cerebras Systems","kind":"stock","venues":{"binance":"CBRSUSDT","bybit":"CBRSUSDT","okx":"CBRS-USDT-SWAP","bitget":"CBRSUSDT","gate":"CBRS_USDT","hyperliquid":"xyz:CBRS"}},
+  {"ticker":"HOOD","name":"Robinhood","kind":"stock","venues":{"binance":"HOODUSDT","bybit":"HOODUSDT","okx":"HOOD-USDT-SWAP","bitget":"HOODUSDT","gate":"HOOD_USDT","hyperliquid":"xyz:HOOD"}},
+  {"ticker":"LITE","name":"Lumentum","kind":"stock","venues":{"binance":"LITEUSDT","bybit":"LITEUSDT","okx":"LITE-USDT-SWAP","bitget":"LITEUSDT","gate":"LITE_USDT","hyperliquid":"xyz:LITE"}},
+  {"ticker":"SQQQ","name":"ProShares UltraPro Short QQQ","kind":"leveraged-etf","venues":{"binance":"SQQQUSDT","bybit":"SQQQUSDT","okx":"SQQQ-USDT-SWAP","bitget":"SQQQUSDT","gate":"SQQQ_USDT"}},
+  {"ticker":"META","name":"Meta","kind":"stock","venues":{"binance":"METAUSDT","bybit":"METAUSDT","okx":"META-USDT-SWAP","bitget":"METAUSDT","gate":"META_USDT","hyperliquid":"xyz:META"}},
+  {"ticker":"MSTU","name":"T-Rex 2X Long MSTR Daily Target","kind":"leveraged-etf","venues":{"binance":"MSTUUSDT","bybit":"MSTUUSDT","okx":"MSTU-USDT-SWAP","bitget":"MSTUUSDT"}},
+  {"ticker":"AMZN","name":"Amazon","kind":"stock","venues":{"binance":"AMZNUSDT","bybit":"AMZNUSDT","okx":"AMZN-USDT-SWAP","bitget":"AMZNUSDT","gate":"AMZN_USDT","hyperliquid":"xyz:AMZN"}},
+  {"ticker":"QCOM","name":"Qualcomm","kind":"stock","venues":{"binance":"QCOMUSDT","bybit":"QCOMUSDT","okx":"QCOM-USDT-SWAP","bitget":"QCOMUSDT","gate":"QCOM_USDT","hyperliquid":"xyz:QCOM"}},
+  {"ticker":"ORCL","name":"Oracle","kind":"stock","venues":{"binance":"ORCLUSDT","bybit":"ORCLUSDT","okx":"ORCL-USDT-SWAP","bitget":"ORCLUSDT","gate":"ORCL_USDT","hyperliquid":"xyz:ORCL"}},
+  {"ticker":"BMNR","name":"BitMine Immersion","kind":"stock","venues":{"binance":"BMNRUSDT","bybit":"BMNRUSDT","okx":"BMNR-USDT-SWAP","bitget":"BMNRUSDT","gate":"BMNR_USDT","hyperliquid":"xyz:BMNR"}},
+  {"ticker":"MVLL","name":"","kind":"etf","venues":{"binance":"MVLLUSDT","bybit":"MVLLUSDT","okx":"MVLL-USDT-SWAP","bitget":"MVLLUSDT","gate":"MVLL_USDT"}},
+  {"ticker":"OPENAI","name":"OpenAI","kind":"pre-ipo","venues":{"binance":"OPENAIUSDT","bitget":"OPENAIUSDT","gate":"OPENAI_USDT"}},
+  {"ticker":"IREN","name":"IREN","kind":"stock","venues":{"binance":"IRENUSDT","bybit":"IRENUSDT","okx":"IREN-USDT-SWAP","bitget":"IRENUSDT","gate":"IREN_USDT","hyperliquid":"xyz:IREN"}},
+  {"ticker":"AVGO","name":"Broadcom","kind":"stock","venues":{"binance":"AVGOUSDT","bybit":"AVGOUSDT","okx":"AVGO-USDT-SWAP","bitget":"AVGOUSDT","gate":"AVGO_USDT","hyperliquid":"xyz:AVGO"}},
+  {"ticker":"NET","name":"Cloudflare","kind":"stock","venues":{"binance":"NETUSDT","bybit":"NETUSDT","okx":"NET-USDT-SWAP","hyperliquid":"xyz:NET"}},
+  {"ticker":"AAOI","name":"Applied Optoelectronics","kind":"stock","venues":{"binance":"AAOIUSDT","bybit":"AAOIUSDT","okx":"AAOI-USDT-SWAP","bitget":"AAOIUSDT","gate":"AAOI_USDT","hyperliquid":"xyz:AAOI"}},
+  {"ticker":"STRC","name":"Strategy Stretch Preferred","kind":"stock","venues":{"binance":"STRCUSDT","okx":"STRC-USDT-SWAP","hyperliquid":"xyz:STRC"}},
+  {"ticker":"PLTR","name":"Palantir","kind":"stock","venues":{"binance":"PLTRUSDT","bybit":"PLTRUSDT","okx":"PLTR-USDT-SWAP","bitget":"PLTRUSDT","gate":"PLTR_USDT","hyperliquid":"xyz:PLTR"}},
+  {"ticker":"MSFT","name":"Microsoft","kind":"stock","venues":{"binance":"MSFTUSDT","bybit":"MSFTUSDT","okx":"MSFT-USDT-SWAP","bitget":"MSFTUSDT","gate":"MSFT_USDT","hyperliquid":"xyz:MSFT"}},
+  {"ticker":"TSM","name":"TSMC","kind":"stock","venues":{"binance":"TSMUSDT","bybit":"TSMUSDT","okx":"TSM-USDT-SWAP","bitget":"TSMUSDT","gate":"TSM_USDT","hyperliquid":"xyz:TSM"}},
+  {"ticker":"WDC","name":"Western Digital","kind":"stock","venues":{"binance":"WDCUSDT","bybit":"WDCUSDT","okx":"WDC-USDT-SWAP","bitget":"WDCUSDT","gate":"WDC_USDT","hyperliquid":"xyz:WDC"}},
+  {"ticker":"DELL","name":"Dell","kind":"stock","venues":{"binance":"DELLUSDT","bybit":"DELLUSDT","okx":"DELL-USDT-SWAP","bitget":"DELLUSDT","gate":"DELL_USDT","hyperliquid":"xyz:DELL"}},
+  {"ticker":"SKDD","name":"","kind":"etf","venues":{"binance":"SKDDUSDT","okx":"SKDD-USDT-SWAP","bitget":"SKDDUSDT"}},
+  {"ticker":"COHR","name":"Coherent","kind":"stock","venues":{"binance":"COHRUSDT","bybit":"COHRUSDT","okx":"COHR-USDT-SWAP","bitget":"COHRUSDT","gate":"COHR_USDT"}},
+  {"ticker":"RKLB","name":"Rocket Lab","kind":"stock","venues":{"binance":"RKLBUSDT","okx":"RKLB-USDT-SWAP","bitget":"RKLBUSDT","gate":"RKLB_USDT","hyperliquid":"xyz:RKLB"}},
+  {"ticker":"ARM","name":"Arm Holdings","kind":"stock","venues":{"binance":"ARMUSDT","bybit":"ARMUSDT","okx":"ARM-USDT-SWAP","bitget":"ARMUSDT","gate":"ARM_USDT","hyperliquid":"xyz:ARM"}},
+  {"ticker":"NVDL","name":"GraniteShares 2x Long NVDA Daily","kind":"leveraged-etf","venues":{"binance":"NVDLUSDT","bybit":"NVDLUSDT","okx":"NVDL-USDT-SWAP","bitget":"NVDLUSDT"}},
+  {"ticker":"INTW","name":"","kind":"etf","venues":{"binance":"INTWUSDT","okx":"INTW-USDT-SWAP","bitget":"INTWUSDT"}},
+  {"ticker":"AXTI","name":"AXT","kind":"stock","venues":{"binance":"AXTIUSDT","bybit":"AXTIUSDT","okx":"AXTI-USDT-SWAP","bitget":"AXTIUSDT","gate":"AXTI_USDT"}},
+  {"ticker":"QNTX","name":"","kind":"stock","venues":{"binance":"QNTXUSDT","bybit":"QNTXUSDT"}},
+  {"ticker":"PANW","name":"Palo Alto Networks","kind":"stock","venues":{"binance":"PANWUSDT","bybit":"PANWUSDT","okx":"PANW-USDT-SWAP","bitget":"PANWUSDT","hyperliquid":"xyz:PANW"}},
+  {"ticker":"USAR","name":"USA Rare Earth","kind":"stock","venues":{"binance":"USARUSDT","okx":"USAR-USDT-SWAP","bitget":"USARUSDT","gate":"USAR_USDT","hyperliquid":"xyz:USAR"}},
+  {"ticker":"SKUU","name":"","kind":"etf","venues":{"binance":"SKUUUSDT","okx":"SKUU-USDT-SWAP","bitget":"SKUUUSDT"}},
+  {"ticker":"IONQ","name":"IonQ","kind":"stock","venues":{"binance":"IONQUSDT","bybit":"IONQUSDT","okx":"IONQ-USDT-SWAP","bitget":"IONQUSDT"}},
+  {"ticker":"CRWD","name":"CrowdStrike","kind":"stock","venues":{"binance":"CRWDUSDT","bybit":"CRWDUSDT","okx":"CRWD-USDT-SWAP","hyperliquid":"xyz:CRWD"}},
+  {"ticker":"MRNA","name":"Moderna","kind":"stock","venues":{"binance":"MRNAUSDT","bybit":"MRNAUSDT","okx":"MRNA-USDT-SWAP","bitget":"MRNAUSDT","hyperliquid":"xyz:MRNA"}},
+  {"ticker":"UVXY","name":"ProShares Ultra VIX Short-Term Futures","kind":"leveraged-etf","venues":{"binance":"UVXYUSDT","bybit":"UVXYUSDT","okx":"UVXY-USDT-SWAP","bitget":"UVXYUSDT"}},
+  {"ticker":"IBM","name":"IBM","kind":"stock","venues":{"binance":"IBMUSDT","bybit":"IBMUSDT","okx":"IBM-USDT-SWAP","hyperliquid":"xyz:IBM"}},
+  {"ticker":"GLW","name":"Corning","kind":"stock","venues":{"binance":"GLWUSDT","gate":"GLW_USDT"}},
+  {"ticker":"SNOW","name":"Snowflake","kind":"stock","venues":{"binance":"SNOWUSDT","bybit":"SNOWUSDT","okx":"SNOW-USDT-SWAP"}},
+  {"ticker":"BABA","name":"Alibaba","kind":"stock","venues":{"binance":"BABAUSDT","bitget":"BABAUSDT","hyperliquid":"xyz:BABA"}},
+  {"ticker":"CRDO","name":"Credo Technology","kind":"stock","venues":{"binance":"CRDOUSDT","bybit":"CRDOUSDT","okx":"CRDO-USDT-SWAP","bitget":"CRDOUSDT"}},
+  {"ticker":"SECZ","name":"","kind":"stock","venues":{"binance":"SECZUSDT"}},
+  {"ticker":"SOXX","name":"iShares Semiconductor ETF","kind":"etf","venues":{"binance":"SOXXUSDT","bybit":"SOXXUSDT","okx":"SOXX-USDT-SWAP","bitget":"SOXXUSDT"}},
+  {"ticker":"RAM","name":"","kind":"etf","venues":{"binance":"RAMUSDT","bitget":"RAMUSDT"}},
+  {"ticker":"CRM","name":"Salesforce","kind":"stock","venues":{"binance":"CRMUSDT","bybit":"CRMUSDT","bitget":"CRMUSDT"}},
+  {"ticker":"SHAZ","name":"","kind":"stock","venues":{"binance":"SHAZUSDT","hyperliquid":"xyz:SHAZ"}},
+  {"ticker":"BNC","name":"CEA Industries","kind":"stock","venues":{"binance":"BNCUSDT","bybit":"BNCUSDT"}},
+  {"ticker":"TTWO","name":"Take-Two Interactive","kind":"stock","venues":{"binance":"TTWOUSDT","bitget":"TTWOUSDT","hyperliquid":"xyz:TTWO"}},
+  {"ticker":"KSTR","name":"KraneShares SSE STAR Market 50 ETF","kind":"etf","venues":{"binance":"KSTRUSDT","okx":"KSTR-USDT-SWAP"}},
+  {"ticker":"ASML","name":"ASML","kind":"stock","venues":{"binance":"ASMLUSDT","gate":"ASML_USDT"}},
+  {"ticker":"BBX","name":"","kind":"stock","venues":{"binance":"BBXUSDT","bybit":"BBXUSDT"}},
+  {"ticker":"COST","name":"Costco","kind":"stock","venues":{"binance":"COSTUSDT","hyperliquid":"xyz:COST"}},
+  {"ticker":"APLD","name":"Applied Digital","kind":"stock","venues":{"binance":"APLDUSDT"}},
+  {"ticker":"GTLB","name":"GitLab","kind":"stock","venues":{"binance":"GTLBUSDT","okx":"GTLB-USDT-SWAP"}},
+  {"ticker":"IBIT","name":"iShares Bitcoin Trust","kind":"etf","venues":{"binance":"IBITUSDT","bybit":"IBITUSDT"}},
+  {"ticker":"LLY","name":"Eli Lilly","kind":"stock","venues":{"binance":"LLYUSDT","hyperliquid":"xyz:LLY"}},
+  {"ticker":"APP","name":"AppLovin","kind":"stock","venues":{"binance":"APPUSDT"}},
+  {"ticker":"BOT","name":"","kind":"stock","venues":{"binance":"BOTUSDT","hyperliquid":"xyz:BOT"}},
+  {"ticker":"DJT","name":"Trump Media & Technology Group","kind":"stock","venues":{"binance":"DJTUSDT"}},
+  {"ticker":"FWDI","name":"Forward Industries","kind":"stock","venues":{"binance":"FWDIUSDT"}},
+  {"ticker":"PURR","name":"","kind":"stock","venues":{"bybit":"PURRUSDT","okx":"PURR-USDT-SWAP"}},
+  {"ticker":"ZCSH","name":"","kind":"etf","venues":{"binance":"ZCSHUSDT"}},
+  {"ticker":"SMH","name":"VanEck Semiconductor ETF","kind":"etf","venues":{"binance":"SMHUSDT","hyperliquid":"xyz:SMH"}},
+  {"ticker":"PENG","name":"Penguin Solutions","kind":"stock","venues":{"binance":"PENGUSDT"}},
+  {"ticker":"GME","name":"GameStop","kind":"stock","venues":{"binance":"GMEUSDT","hyperliquid":"xyz:GME"}},
+  {"ticker":"AMDL","name":"GraniteShares 2x Long AMD Daily","kind":"leveraged-etf","venues":{"binance":"AMDLUSDT"}},
+];
+
+export const COIN_NAMES: Record<string, string> = {"BTC":"Bitcoin","ETH":"Ethereum","ZEC":"Zcash","SOL":"Solana","XRP":"XRP","INIT":"Initia","HYPE":"Hyperliquid","NEAR":"NEAR Protocol","JCT":"Janction","DOGE":"Dogecoin","PEPE":"Pepe","UNI":"Uniswap","BNB":"BNB","ENA":"Ethena","ONE":"Harmony","SUI":"Sui","AVAX":"Avalanche","LINK":"Chainlink","WLD":"Worldcoin","ARB":"Arbitrum","PUMP":"Pump.fun","ADA":"Cardano","PIEVERSE":"Pieverse","LIT":"Lighter","AAVE":"Aave","AKE":"Akedo","INJ":"Injective","ARIA":"Aria.AI","TRUMP":"Official Trump","ONDO":"Ondo","CAP":"Cap","TAO":"Bittensor","CYBER":"CYBER","GRAM":"Gram","XMR":"Monero","BCH":"Bitcoin Cash","LTC":"Litecoin","FIL":"Filecoin","BTW":"Bitway","QNT":"Quant","VVV":"Venice Token","TRX":"TRON","XLM":"Stellar","ERA":"Caldera","ZRO":"LayerZero","DOT":"Polkadot","DASH":"Dash","ICP":"Internet Computer","PONS":"Pons","APT":"Aptos","HBAR":"Hedera","ASTER":"Aster","ETHFI":"Ether.fi","PENGU":"Pudgy Penguins","XPL":"Plasma","USELESS":"Useless Coin","AERO":"Aerodrome Finance","UAI":"UnifAI Network","MERL":"Merlin Chain","STRK":"Starknet","OP":"Optimism","WLFI":"World Liberty Financial","TIA":"Celestia","CRV":"Curve DAO","JUP":"Jupiter","FET":"Artificial Superintelligence Alliance","SOPH":"Sophon","FARTCOIN":"Fartcoin","PARTI":"Particle Network","EDGE":"edgeX","RENDER":"Render","PYTH":"Pyth Network","ICNT":"Impossible Cloud Network Token","ACT":"Act I: The AI Prophecy","MEGA":"MegaETH","ATOM":"Cosmos Hub","HUMA":"Huma Finance","BMT":"Bubblemaps","NIGHT":"Midnight","CT":"Concrete","ETC":"Ethereum Classic","SAND":"The Sandbox","MON":"Monad","GRASS":"Grass","POL":"POL (ex-MATIC)","WIF":"dogwifhat","MET":"Meteora","VIRTUAL":"Virtuals Protocol","CHIP":"Chip","RSR":"Reserve Rights","STX":"Stacks","ARX":"Arcium","IRYS":"Irys","MAGMA":"Magma Finance","CASHCAT":"Cash Cat","SHIB":"Shiba Inu","LDO":"Lido DAO","ALGO":"Algorand","AR":"Arweave","APR":"aPriori","JTO":"Jito","CC":"Canton","BSB":"Block Street","BARD":"Lombard","NXPC":"Nexpace","ORDI":"ORDI","PENDLE":"Pendle","CHZ":"Chiliz","ZEN":"Horizen","EIGEN":"EigenCloud (prev. EigenLayer)","APE":"ApeCoin","DATA":"Streamr","MORPHO":"Morpho","RAY":"Raydium","BONK":"Bonk","SKY":"Sky","CFG":"Centrifuge","ATH":"Aethir","KAIA":"Kaia","DEGEN":"Degen","NFT":"APENFT","FLR":"Flare"};
+
+/** Logo files bundled under /public/logos. */
+export const STOCK_LOGO_FILES: Record<string, string> = {"AAOI":"/logos/stocks/aaoi.svg","AAPL":"/logos/stocks/aapl.svg","AMD":"/logos/stocks/amd.svg","AMZN":"/logos/stocks/amzn.svg","ANT":"/logos/stocks/ant.svg","APLD":"/logos/stocks/apld.png","APP":"/logos/stocks/app.png","ARM":"/logos/stocks/arm.png","ASML":"/logos/stocks/asml.png","AVGO":"/logos/stocks/avgo.png","AXTI":"/logos/stocks/axti.png","BABA":"/logos/stocks/baba.svg","BE":"/logos/stocks/be.png","BMNR":"/logos/stocks/bmnr.png","CBRS":"/logos/stocks/cbrs.png","COHR":"/logos/stocks/cohr.png","COIN":"/logos/stocks/coin.svg","COST":"/logos/stocks/cost.svg","CRCL":"/logos/stocks/crcl.svg","CRDO":"/logos/stocks/crdo.png","CRM":"/logos/stocks/crm.png","CRWD":"/logos/stocks/crwd.svg","CRWV":"/logos/stocks/crwv.svg","DELL":"/logos/stocks/dell.svg","DJT":"/logos/stocks/djt.png","DRAM":"/logos/stocks/dram.svg","EWY":"/logos/stocks/ewy.svg","GLW":"/logos/stocks/glw.png","GME":"/logos/stocks/gme.svg","GOOGL":"/logos/stocks/googl.svg","GTLB":"/logos/stocks/gtlb.png","HOOD":"/logos/stocks/hood.svg","IBIT":"/logos/stocks/ibit.png","IBM":"/logos/stocks/ibm.svg","INTC":"/logos/stocks/intc.svg","IONQ":"/logos/stocks/ionq.png","IREN":"/logos/stocks/iren.svg","KORU":"/logos/stocks/koru.svg","LITE":"/logos/stocks/lite.svg","LLY":"/logos/stocks/lly.svg","META":"/logos/stocks/meta.png","MRNA":"/logos/stocks/mrna.png","MRVL":"/logos/stocks/mrvl.svg","MSFT":"/logos/stocks/msft.svg","MSTR":"/logos/stocks/mstr.svg","MU":"/logos/stocks/mu.svg","MUU":"/logos/stocks/muu.png","NBIS":"/logos/stocks/nbis.svg","NET":"/logos/stocks/net.svg","NVDA":"/logos/stocks/nvda.svg","OPENAI":"/logos/stocks/openai.png","ORCL":"/logos/stocks/orcl.svg","PANW":"/logos/stocks/panw.png","PENG":"/logos/stocks/peng.png","PLTR":"/logos/stocks/pltr.svg","QCOM":"/logos/stocks/qcom.png","QQQ":"/logos/stocks/qqq.png","RKLB":"/logos/stocks/rklb.svg","SHAZ":"/logos/stocks/shaz.svg","SKHY":"/logos/stocks/skhy.svg","SMH":"/logos/stocks/smh.svg","SNDK":"/logos/stocks/sndk.svg","SNOW":"/logos/stocks/snow.png","SNXX":"/logos/stocks/snxx.svg","SOXL":"/logos/stocks/soxl.svg","SOXS":"/logos/stocks/soxs.png","SOXX":"/logos/stocks/soxx.png","SPCX":"/logos/stocks/spcx.svg","SPY":"/logos/stocks/spy.png","SQQQ":"/logos/stocks/sqqq.png","STRC":"/logos/stocks/strc.svg","TQQQ":"/logos/stocks/tqqq.png","TSLA":"/logos/stocks/tsla.svg","TSM":"/logos/stocks/tsm.png","TTWO":"/logos/stocks/ttwo.png","USAR":"/logos/stocks/usar.png","UVXY":"/logos/stocks/uvxy.png","WDC":"/logos/stocks/wdc.svg"};
+export const COIN_LOGO_FILES: Record<string, string> = {"AAVE":"/logos/coins/aave.svg","ACT":"/logos/coins/act.svg","ADA":"/logos/coins/ada.svg","ALGO":"/logos/coins/algo.svg","APE":"/logos/coins/ape.svg","APT":"/logos/coins/apt.svg","AR":"/logos/coins/ar.svg","ARB":"/logos/coins/arb.svg","ATH":"/logos/coins/ath.svg","ATOM":"/logos/coins/atom.svg","AVAX":"/logos/coins/avax.svg","BCH":"/logos/coins/bch.svg","BNB":"/logos/coins/bnb.svg","BTC":"/logos/coins/btc.svg","CAP":"/logos/coins/cap.svg","CFG":"/logos/coins/cfg.svg","CHZ":"/logos/coins/chz.svg","CRV":"/logos/coins/crv.svg","CYBER":"/logos/coins/cyber.svg","DASH":"/logos/coins/dash.svg","DATA":"/logos/coins/data.svg","DEGEN":"/logos/coins/degen.svg","DOGE":"/logos/coins/doge.svg","DOT":"/logos/coins/dot.svg","EDGE":"/logos/coins/edge.svg","ETC":"/logos/coins/etc.svg","ETH":"/logos/coins/eth.svg","FET":"/logos/coins/fet.svg","FIL":"/logos/coins/fil.svg","FLR":"/logos/coins/flr.svg","GRAM":"/logos/coins/gram.svg","HBAR":"/logos/coins/hbar.svg","ICP":"/logos/coins/icp.svg","JUP":"/logos/coins/jup.svg","LDO":"/logos/coins/ldo.svg","LINK":"/logos/coins/link.svg","LIT":"/logos/coins/lit.svg","LTC":"/logos/coins/ltc.svg","MET":"/logos/coins/met.svg","NEAR":"/logos/coins/near.svg","ONE":"/logos/coins/one.svg","OP":"/logos/coins/op.svg","ORDI":"/logos/coins/ordi.svg","PENDLE":"/logos/coins/pendle.svg","PEPE":"/logos/coins/pepe.svg","POL":"/logos/coins/pol.svg","PYTH":"/logos/coins/pyth.svg","QNT":"/logos/coins/qnt.svg","RAY":"/logos/coins/ray.svg","RSR":"/logos/coins/rsr.svg","SAND":"/logos/coins/sand.svg","SEI":"/logos/coins/sei.svg","SHIB":"/logos/coins/shib.svg","SOL":"/logos/coins/sol.svg","SOPH":"/logos/coins/soph.svg","STRK":"/logos/coins/strk.svg","STX":"/logos/coins/stx.svg","SUI":"/logos/coins/sui.svg","TAO":"/logos/coins/tao.svg","TIA":"/logos/coins/tia.svg","TRX":"/logos/coins/trx.svg","UNI":"/logos/coins/uni.svg","XLM":"/logos/coins/xlm.svg","XMR":"/logos/coins/xmr.svg","XRP":"/logos/coins/xrp.svg","ZEC":"/logos/coins/zec.svg","ZEN":"/logos/coins/zen.svg"};
