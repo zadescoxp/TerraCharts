@@ -24,7 +24,7 @@ interface Surface {
   cHi: number;
 }
 
-const RAMP = ["#10283a", "#17606b", "#2ad4c4", "#f5b83d", "#ff6a3d"];
+const RAMP = ["#14308f", "#1a6dff", "#12bdf0", "#24d675", "#faed21", "#ff7512", "#f5160c"];
 function hex(h: string) {
   return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 }
