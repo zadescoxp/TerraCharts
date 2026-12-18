@@ -22,7 +22,7 @@ export default function SkewPanel(props: PanelProps<SkewParams>) {
   const panel = useOptionsPanel(props);
   const { quotes, data, loading, error, updated, refresh } = useQuotes(panel.base, panel.venues);
   const tenor = params.tenor ?? "30";
-  const range = params.range ?? "7D";
+  const range = params.range ?? "1D";
   const r = RANGE[range];
   const m = useChainMetrics(quotes);
   const rrKey = `rr25_${tenor}` as const;
@@ -34,9 +34,12 @@ export default function SkewPanel(props: PanelProps<SkewParams>) {
 
   const pv = useMemo(() => primaryVenue(quotes), [quotes]);
   const term = useMemo(() => termStructure(quotes.filter((q) => q.venue === pv)).filter((p) => Number.isFinite(p.rr25)), [quotes, pv]);
-  const firstSnap = rr.data[0]?.time;
   const now = useNow(60_000);
   const from = now - r.limit * (r.res === "5m" ? 300_000 : r.res === "1h" ? 3600_000 : 864e5);
+  const firstSnap = rr.data[0]?.time;
+  // While snapshot history is shorter than the range, fit the window to it.
+  const histFrom = firstSnap && firstSnap > from ? Math.max(from, firstSnap - Math.max((now - firstSnap) * 0.08, 15 * 60_000)) : from;
+  const sparse = rr.data.length < 60;
 
   return (
     <div className="flex h-full flex-col">
@@ -69,10 +72,10 @@ export default function SkewPanel(props: PanelProps<SkewParams>) {
             <Plot
               xType="time"
               resetKey={`${panel.base}-${range}-${tenor}`}
-              xDomain={[from, now]}
+              xDomain={[histFrom, now]}
               series={[
-                { id: "rr", label: "25Δ risk reversal", color: C.terra, data: rr.data.map((p) => ({ x: p.time, y: p.value })), width: 1.8 },
-                { id: "bf", label: "25Δ butterfly", color: C.violet, data: bf.data.map((p) => ({ x: p.time, y: p.value })), width: 1.5 },
+                { id: "rr", label: "25Δ risk reversal", color: C.terra, data: rr.data.map((p) => ({ x: p.time, y: p.value })), width: 1.8, points: sparse },
+                { id: "bf", label: "25Δ butterfly", color: C.violet, data: bf.data.map((p) => ({ x: p.time, y: p.value })), width: 1.5, points: sparse },
               ]}
               hLines={[{ value: 0, color: C.lineStrong }]}
               yFormat={pts}
@@ -86,14 +89,11 @@ export default function SkewPanel(props: PanelProps<SkewParams>) {
             <Plot
               static
               series={[
-                { id: "rr", label: "25Δ RR", type: "bar", color: C.terra, colorOf: (p) => (p.y >= 0 ? C.up : C.down), data: term.map((p) => ({ x: p.days, y: p.rr25 })) },
-                { id: "bf", label: "25Δ BF", color: C.violet, data: term.map((p) => ({ x: p.days, y: p.bf25 })), width: 1.5 },
+                { id: "rr", label: "25Δ RR", type: "bar", color: C.terra, colorOf: (p) => (p.y >= 0 ? C.up : C.down), data: term.map((p, i) => ({ x: i, y: p.rr25 })) },
+                { id: "bf", label: "25Δ BF", color: C.violet, data: term.map((p, i) => ({ x: i, y: p.bf25 })), width: 1.5, points: true },
               ]}
               yFormat={pts}
-              xFormat={(d) => {
-                const p = term.reduce((b, x) => (Math.abs(x.days - d) < Math.abs(b.days - d) ? x : b), term[0]);
-                return p && Math.abs(p.days - d) < 1 ? fmtExpiry(p.expiry) : `${d.toFixed(0)}d`;
-              }}
+              xFormat={(i) => (term[Math.round(i)] && Math.abs(i - Math.round(i)) < 0.01 ? fmtExpiry(term[Math.round(i)].expiry) : "")}
             />
           </PanelState>
         </div>

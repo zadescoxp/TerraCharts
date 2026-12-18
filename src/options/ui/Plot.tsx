@@ -24,6 +24,8 @@ export interface PlotSeries {
   axis?: "left" | "right";
   /** Bars: colour per point (e.g. green/red by sign). */
   colorOf?: (p: XY) => string;
+  /** Draw a dot at every point (sparse series). */
+  points?: boolean;
   /** Hide from tooltip. */
   quiet?: boolean;
   /** Format for tooltip value (defaults to the axis format). */
@@ -161,10 +163,17 @@ export function Plot(props: PlotProps) {
     let [x0, x1] = xd;
     if (x0 === x1) [x0, x1] = [x0 - 1, x1 + 1];
     const bars = series.filter((s) => s.type === "bar");
-    // Bar width from the minimum x gap.
-    let gap = Infinity;
-    for (const s of bars) for (let i = 1; i < s.data.length; i++) gap = Math.min(gap, s.data[i].x - s.data[i - 1].x);
-    if (bars.length && Number.isFinite(gap)) {
+    // Bar width from the typical (median) x gap of the visible bars:
+    // one tightly-spaced cluster should not make every bar a hairline.
+    const gaps: number[] = [];
+    for (const s of bars)
+      for (let i = 1; i < s.data.length; i++) {
+        const g = s.data[i].x - s.data[i - 1].x;
+        if (g > 0 && s.data[i].x >= x0 && s.data[i - 1].x <= x1) gaps.push(g);
+      }
+    gaps.sort((a, b) => a - b);
+    const gap = gaps.length ? gaps[Math.floor(gaps.length * 0.5)] : Infinity;
+    if (bars.length && Number.isFinite(gap) && !zoom && !props.xDomain) {
       x0 -= gap / 2;
       x1 += gap / 2;
     }
@@ -210,7 +219,7 @@ export function Plot(props: PlotProps) {
     const sy2 = (y: number) => bottom - ((y - yrr[0]) / (yrr[1] - yrr[0])) * (bottom - top);
     const invx = (px: number) => x0 + ((px - left) / (right - left)) * (x1 - x0);
     return { x0, x1, yl, yrr, yt, yt2, left, right, top, bottom, sx, sy, sy2, invx, gap: Number.isFinite(gap) ? gap : 0, bars, hasRight };
-  }, [xd, size, series, hLines, yZero, yFormat, y2Format, legend]);
+  }, [xd, size, series, hLines, yZero, yFormat, y2Format, legend, zoom, props.xDomain]);
 
   // Draw.
   useEffect(() => {
@@ -263,8 +272,8 @@ export function Plot(props: PlotProps) {
     // Bars (grouped).
     const nb = L.bars.length;
     if (nb) {
-      const groupW = Math.max(1, ((L.gap || (L.x1 - L.x0) / 50) / (L.x1 - L.x0)) * (L.right - L.left) * 0.82);
-      const bw = Math.max(1, groupW / nb - (nb > 1 ? 1 : 0));
+      const groupW = Math.max(2 * nb, ((L.gap || (L.x1 - L.x0) / 50) / (L.x1 - L.x0)) * (L.right - L.left) * 0.8);
+      const bw = Math.max(2, groupW / nb - (nb > 1 && groupW / nb > 4 ? 1 : 0));
       L.bars.forEach((s, i) => {
         const sy = s.axis === "right" ? L.sy2 : L.sy;
         const y0 = sy(0);
@@ -320,16 +329,20 @@ export function Plot(props: PlotProps) {
         ctx.fillStyle = g;
         ctx.fill();
       }
-      if (pts.length === 1) {
+      if (s.points || pts.length === 1) {
         ctx.fillStyle = s.color;
-        ctx.beginPath();
-        ctx.arc(L.sx(pts[0].x), sy(pts[0].y), 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        for (const p of pts) {
+          if (p.x < L.x0 || p.x > L.x1) continue;
+          ctx.beginPath();
+          ctx.arc(L.sx(p.x), sy(p.y), 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 
-    // Reference lines.
+    // Reference lines; labels stagger down when they would overlap.
     ctx.textBaseline = "top";
+    const placed: { x0: number; x1: number; row: number }[] = [];
     for (const l of vLines) {
       if (!Number.isFinite(l.value) || l.value < L.x0 || l.value > L.x1) continue;
       const x = Math.round(L.sx(l.value)) + 0.5;
@@ -343,11 +356,15 @@ export function Plot(props: PlotProps) {
       if (l.label) {
         const w = ctx.measureText(l.label).width + 8;
         const lx = Math.min(Math.max(x - w / 2, L.left), L.right - w);
+        let row = 0;
+        while (placed.some((p) => p.row === row && lx < p.x1 + 4 && lx + w > p.x0 - 4)) row++;
+        placed.push({ x0: lx, x1: lx + w, row });
+        const ly = L.top + row * 17;
         ctx.fillStyle = C.surface;
-        ctx.fillRect(lx, L.top, w, 15);
+        ctx.fillRect(lx, ly, w, 15);
         ctx.fillStyle = l.color;
         ctx.textAlign = "left";
-        ctx.fillText(l.label, lx + 4, L.top + 2);
+        ctx.fillText(l.label, lx + 4, ly + 2);
       }
     }
     for (const l of hLines) {

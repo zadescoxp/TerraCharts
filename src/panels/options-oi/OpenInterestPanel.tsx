@@ -36,23 +36,13 @@ export default function OpenInterestPanel(props: PanelProps<OiParams>) {
   const call = (r: (typeof rows)[number]) => (metric === "oi" ? r.callOi : r.callVol) * k;
   const put = (r: (typeof rows)[number]) => (metric === "oi" ? r.putOi : r.putVol) * k;
 
-  // Default to strikes holding 98% of OI, so far wings don't flatten the view.
+  // Default window: ±45% around spot (far wings hold OI but flatten the view); zoom/pan to see them.
   const xDomain = useMemo<[number, number] | undefined>(() => {
-    if (!rows.length) return undefined;
-    const tot = rows.reduce((s, r) => s + call(r) + put(r), 0);
-    let acc = 0, lo = rows[0].strike, hi = rows[rows.length - 1].strike;
-    for (const r of rows) {
-      acc += call(r) + put(r);
-      if (acc >= tot * 0.01) { lo = r.strike; break; }
-    }
-    acc = 0;
-    for (const r of [...rows].reverse()) {
-      acc += call(r) + put(r);
-      if (acc >= tot * 0.01) { hi = r.strike; break; }
-    }
-    if (Number.isFinite(spot)) [lo, hi] = [Math.min(lo, spot * 0.9), Math.max(hi, spot * 1.1)];
-    return [lo, hi];
-  }, [rows, metric, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!rows.length || !Number.isFinite(spot)) return undefined;
+    const lo = Math.max(rows[0].strike, spot * 0.55);
+    const hi = Math.min(rows[rows.length - 1].strike, spot * 1.45);
+    return lo < hi ? [lo - (hi - lo) * 0.02, hi + (hi - lo) * 0.02] : undefined;
+  }, [rows, spot]);
 
   return (
     <div className="flex h-full flex-col">

@@ -19,6 +19,9 @@ interface Surface {
   rows: { expiry: number; F: number; iv: number[] }[];
   lo: number;
   hi: number;
+  /** Colour / height range: 3rd–97th percentile, so a few spiky short-dated wings don't wash out the rest. */
+  cLo: number;
+  cHi: number;
 }
 
 const RAMP = ["#10283a", "#17606b", "#2ad4c4", "#f5b83d", "#ff6a3d"];
@@ -48,7 +51,9 @@ function buildSurface(quotes: ReturnType<typeof useQuotes>["quotes"], width: num
     rows.push({ expiry, F: Math.exp(-pts[0].logMoney) * pts[0].strike, iv });
   }
   if (!rows.length) return null;
-  return { xs, rows, lo, hi };
+  const all = rows.flatMap((r) => r.iv.filter(Number.isFinite)).sort((a, b) => a - b);
+  const q = (p: number) => all[Math.min(all.length - 1, Math.floor(p * all.length))];
+  return { xs, rows, lo, hi, cLo: q(0.03), cHi: q(0.97) };
 }
 
 export default function VolSurfacePanel(props: PanelProps<SurfaceParams>) {
@@ -82,9 +87,9 @@ export default function VolSurfacePanel(props: PanelProps<SurfaceParams>) {
         <Stat label="Min IV" value={fmtIv(surf?.lo)} />
         <Stat label="Max IV" value={fmtIv(surf?.hi)} />
         <div className="ml-auto flex items-center gap-1.5 text-[10px] text-faint">
-          {fmtIv(surf?.lo, 0)}
+          {fmtIv(surf?.cLo, 0)}
           <span className="h-2 w-28 rounded-sm" style={{ background: `linear-gradient(90deg, ${RAMP.join(",")})` }} />
-          {fmtIv(surf?.hi, 0)}
+          {fmtIv(surf?.cHi, 0)}+
         </div>
       </StatRow>
       <div className="min-h-0 flex-1">
@@ -139,7 +144,7 @@ function Heatmap({ s }: { s: Surface }) {
             ctx.fillRect(x, y, cw - 1, rh - 1);
             return;
           }
-          ctx.fillStyle = ramp((v - s.lo) / (s.hi - s.lo || 1));
+          ctx.fillStyle = ramp((v - s.cLo) / (s.cHi - s.cLo || 1));
           ctx.fillRect(x, y, cw - 1, rh - 1);
           if (cw > 34 && rh > 14) {
             ctx.fillStyle = "rgba(0,0,0,0.65)";
@@ -214,14 +219,14 @@ function Surface3D({ s }: { s: Surface }) {
       const P = (i: number, j: number, v: number) => {
         const x = (i / (nx - 1)) * 2 - 1;
         const y = (j / Math.max(ny - 1, 1)) * 2 - 1;
-        const z = ((v - s.lo) / (s.hi - s.lo || 1)) * 1.1 - 0.4;
+        const z = (Math.min(Math.max((v - s.cLo) / (s.cHi - s.cLo || 1), -0.1), 1.15)) * 1.1 - 0.4;
         const cy = Math.cos(rot.yaw), sy = Math.sin(rot.yaw);
         const cp = Math.cos(rot.pitch), sp = Math.sin(rot.pitch);
         const x1 = x * cy - y * sy;
         const y1 = x * sy + y * cy;
         const yy = y1 * cp - z * sp;
         const depth = y1 * sp + z * cp;
-        const scale = Math.min(w, h) * 0.36;
+        const scale = Math.min(w, h) * 0.42;
         const persp = 1 / (1 + yy * 0.15);
         return { X: w / 2 + x1 * scale * persp, Y: h / 2 + 10 - depth * scale * persp, d: yy };
       };
@@ -238,7 +243,7 @@ function Surface3D({ s }: { s: Surface }) {
         ctx.beginPath();
         q.pts.forEach((p, k) => (k ? ctx.lineTo(p.X, p.Y) : ctx.moveTo(p.X, p.Y)));
         ctx.closePath();
-        ctx.fillStyle = ramp((q.v - s.lo) / (s.hi - s.lo || 1));
+        ctx.fillStyle = ramp((q.v - s.cLo) / (s.cHi - s.cLo || 1));
         ctx.fill();
         ctx.strokeStyle = "rgba(0,0,0,0.25)";
         ctx.lineWidth = 0.5;
@@ -247,7 +252,7 @@ function Surface3D({ s }: { s: Surface }) {
       // Axis labels at the base corners.
       ctx.fillStyle = C.muted;
       ctx.textAlign = "center";
-      const a = P(0, 0, s.lo), b = P(nx - 1, 0, s.lo), c = P(0, ny - 1, s.lo);
+      const a = P(0, 0, s.cLo), b = P(nx - 1, 0, s.cLo), c = P(0, ny - 1, s.cLo);
       ctx.fillText(`${((Math.exp(s.xs[0]) - 1) * 100).toFixed(0)}%`, a.X, a.Y + 14);
       ctx.fillText(`+${((Math.exp(s.xs[nx - 1]) - 1) * 100).toFixed(0)}%`, b.X, b.Y + 14);
       ctx.fillText(fmtExpiry(s.rows[0].expiry), a.X - 30, a.Y);
