@@ -33,7 +33,7 @@ export function DrawingToolbar({
   };
 
   return (
-    <div className="flex w-10 shrink-0 flex-col items-center gap-0.5 overflow-y-auto overflow-x-visible border-r border-line py-1.5 [scrollbar-width:none]">
+    <div className="flex w-10 shrink-0 phone:w-12 flex-col items-center gap-0.5 overflow-y-auto overflow-x-visible border-r border-line py-1.5 [scrollbar-width:none]">
       <IconBtn title="Cursor (Esc)" active={!st.activeTool} onClick={() => dm.startTool(null)}>
         <MousePointer2 size={15} />
       </IconBtn>
@@ -60,7 +60,7 @@ export function DrawingToolbar({
                 setFlyout(flyout?.id === g.id ? null : { id: g.id, rect });
               }}
               onContextMenu={(e) => e.preventDefault()}
-              className="absolute -right-1 bottom-0 flex h-3 w-2.5 items-center justify-center text-faint opacity-0 hover:text-text group-hover/tool:opacity-100"
+              className="absolute -right-1 bottom-0 flex h-3 w-2.5 items-center justify-center text-faint opacity-0 hover:text-text group-hover/tool:opacity-100 phone:h-4 phone:w-3.5 phone:opacity-100"
             >
               <ChevronRight size={9} />
             </button>}
