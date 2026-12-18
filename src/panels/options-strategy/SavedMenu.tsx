@@ -107,7 +107,7 @@ function List({ at, button, onOpen, close }: {
           </button>
           <button
             aria-label={`Delete ${s.name}`}
-            className="px-2 py-1.5 text-faint opacity-0 hover:text-down focus-visible:opacity-100 group-hover:opacity-100"
+            className="px-2 py-1.5 text-faint opacity-0 phone:opacity-100 hover:text-down focus-visible:opacity-100 group-hover:opacity-100"
             onClick={() => void remove(s)}
           >
             <Trash2 size={12} />
