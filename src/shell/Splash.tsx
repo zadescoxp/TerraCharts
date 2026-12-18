@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/core/workspace";
 import { MARK, WORD } from "./brand";
-import { MarkGradient } from "./Logo";
+import { MarkGradient, SLICES } from "./Logo";
 
 /**
  * Opening reveal. It is in the page's first HTML and runs on CSS alone, while
@@ -12,8 +12,6 @@ import { MarkGradient } from "./Logo";
  * to a click or key. Motion lives in app/globals.css under "opening reveal".
  */
 
-/** Slanted slices of the mark: [top, height, side it slides in from]. */
-const SLICES = [[-4, 21, 1], [17, 12, -1], [29, 17, 1], [46, 12, -1], [58, 20, 1], [78, 26, -1]] as const;
 const WORD_SCALE = 0.44;
 const SEEN = "terra.splash.seen";
 
