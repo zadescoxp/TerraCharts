@@ -1,15 +1,10 @@
-import { Archivo } from "next/font/google";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Logo } from "@/shell/Logo";
 import { NAME, SITE, SOURCE, SUMMARY, TAGLINE } from "@/shell/site";
 import { Cool } from "@/landing/Cool";
 import { Heat } from "@/landing/Heat";
 import { FeatureWindow, HeroStage, ThermalMark } from "@/landing/client";
-import "@/landing/landing.css";
-
-// The logo's typeface, for headlines only.
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
+import { Site } from "@/landing/Site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -38,22 +33,14 @@ const ABOUT = {
   operatingSystem: "Any",
   browserRequirements: "Requires JavaScript",
   license: "https://www.apache.org/licenses/LICENSE-2.0",
-  offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
   featureList: FEATURES.map((f) => `${f.title}. ${f.text}`),
 };
 
 export default function Page() {
   return (
-    <div className={`landing ${archivo.variable}`}>
+    <Site>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT).replace(/</g, "\\u003c") }} />
       <Heat />
-      <header className="landing-nav">
-        <Link href="/" aria-label="TerraCharts home"><Logo /></Link>
-        <nav className="landing-links">
-          <a href={SOURCE}>GitHub</a>
-          <Link href="/terminal" className="btn-primary landing-open">Open terminal</Link>
-        </nav>
-      </header>
       <main>
         <HeroStage>
           <Cool title className="landing-title">
@@ -92,7 +79,7 @@ export default function Page() {
 
         <section className="landing-source">
           <Cool className="landing-copy">
-            <h2>Free and open source</h2>
+            <h2>Open source</h2>
             <p>Read the code, change it, or run your own copy.</p>
             <a href={SOURCE} className="landing-cta">View on GitHub</a>
           </Cool>
@@ -107,10 +94,6 @@ export default function Page() {
           </Cool>
         </section>
       </main>
-      <footer className="landing-foot">
-        <span>TerraCharts shows market data. It is not financial advice.</span>
-        <a href={SOURCE}>Source code, Apache 2.0</a>
-      </footer>
-    </div>
+    </Site>
   );
 }
