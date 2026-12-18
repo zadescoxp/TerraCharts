@@ -43,6 +43,9 @@ export async function requireUser(req: Request): Promise<SessionUser | Response>
   }
   const user = await getSessionUser(req);
   if (!user) return httpError(401, "Sign in required");
+  // A background sync may race a sign-in change in another tab.
+  const expected = req.headers.get("X-Terra-User");
+  if (expected !== null && expected !== user.id) return httpError(409, "Session changed");
   return user;
 }
 
