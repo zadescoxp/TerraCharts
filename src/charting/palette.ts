@@ -1,13 +1,13 @@
 /** Canvas colours mirroring the tokens in app/globals.css (canvas can't read CSS vars cheaply). */
 export const COLORS = {
-  bg: "#08090b",
-  surface: "#0e0f12",
-  raised: "#14161a",
-  overlay: "#1a1c21",
-  text: "#e8e9ec",
-  muted: "#8b8f98",
-  faint: "#5a5e67",
-  line: "rgba(255,255,255,0.07)",
+  bg: "#05070c",
+  surface: "#0b0e15",
+  raised: "#131823",
+  overlay: "#171d2a",
+  text: "#e9edf5",
+  muted: "#939cad",
+  faint: "#69738a",
+  line: "rgba(160,185,255,0.09)",
   terra: "#1a7cff",
   teal: "#2ad4c4",
   violet: "#9b7bff",
@@ -18,7 +18,7 @@ export const COLORS = {
 
 /** Swatches offered by the drawing / indicator style editors. */
 export const SWATCHES = [
-  "#1a7cff", "#f5b83d", "#22c58b", "#2ad4c4", "#4c8dff", "#9b7bff", "#f4475f", "#e8e9ec", "#8b8f98",
+  "#1a7cff", "#f5b83d", "#22c58b", "#2ad4c4", "#4c8dff", "#9b7bff", "#f4475f", "#e9edf5", "#939cad",
 ];
 
 export const FONT = "Host Grotesk, ui-sans-serif, system-ui";
