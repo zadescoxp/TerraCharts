@@ -32,7 +32,8 @@ wait "$PACKAGES"
 
 REL="/opt/terracharts/releases/$ID"
 $SSH "$SERVER" "mkdir -p $REL"
-rsync -az --exclude node_modules --exclude .next/cache --exclude .next/dev -e "$SSH" "$WORK/" "$SERVER:$REL/"
+# .next/node_modules holds links the build needs, so only the top folder is skipped.
+rsync -az --exclude /node_modules --exclude /.next/cache --exclude /.next/dev -e "$SSH" "$WORK/" "$SERVER:$REL/"
 $SSH "$SERVER" "REL=$REL LOCK=$LOCK HOST=${SITE#https://} bash -s" <<'REMOTE'
 set -euo pipefail
 cd "$REL"
