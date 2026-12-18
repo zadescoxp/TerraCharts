@@ -248,7 +248,7 @@ export function AccountMenu() {
             ) : (
               <Check size={11} className="text-up" />
             )}
-            {syncStatus === "error" ? "Layout sync failed — will retry on next change" : "Layout syncs across devices"}
+            {syncStatus === "error" ? "Layout sync failed — reload to reconnect" : "Layout syncs across devices"}
           </div>
           <div className="my-1 h-px bg-line" />
           <div className="px-2.5 pb-1 pt-1.5 text-[11px] uppercase tracking-wider text-faint">Saved workspaces</div>
