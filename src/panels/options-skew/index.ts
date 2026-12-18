@@ -9,7 +9,7 @@ registerPanel<SkewParams>({
   title: "Skew",
   category: "options",
   icon: Scale,
-  description: "25Δ risk reversal and butterfly: history by tenor and current term structure.",
+  description: "Demand for calls against puts",
   component: lazy(() => import("./SkewPanel")),
   defaultParams: { channel: "terra", tenor: "30", range: "1D" },
   keywords: ["skew","risk reversal","butterfly","25 delta","rr","bf"],
