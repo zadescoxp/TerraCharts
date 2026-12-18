@@ -33,7 +33,9 @@ import { WorkspacesDialog } from "@/auth/WorkspacesDialog";
 
 /** Keeps `useEntitlements` and the layout sync in step with the Better Auth session. */
 function useSessionSync() {
-  const { data, isPending } = authClient.useSession();
+  const { data, error, isPending: loading } = authClient.useSession();
+  // A check that failed (offline, server restarting) says nothing about who this is: keep what we knew.
+  const isPending = loading || (!!error && error.status !== 401 && !data);
   const setSession = useEntitlements((s) => s.setSession);
   const resolved = useRef(false);
   const id = data?.user?.id;
