@@ -153,3 +153,11 @@ export function putPref(userId: string, key: string, value: unknown): Pref {
 export function deletePref(userId: string, key: string): boolean {
   return db().prepare("DELETE FROM user_pref WHERE userId = ? AND key = ?").run(userId, key).changes > 0;
 }
+
+/** Remove everything a user has saved. */
+export function deleteUserData(userId: string) {
+  db().transaction(() => {
+    db().prepare("DELETE FROM user_workspace WHERE userId = ?").run(userId);
+    db().prepare("DELETE FROM user_pref WHERE userId = ?").run(userId);
+  })();
+}
