@@ -8,6 +8,7 @@ import { ChannelDot } from "@/panels/common/PanelToolbar";
 import { useChain, useNow, useUnderlyings } from "../client/data";
 import { fmtAgo, fmtDte, fmtExpiry, VENUE_COLOR, VENUE_LABEL } from "../format";
 import { OPTION_VENUES, type OptionVenue } from "../types";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 /** Params every options panel persists. */
 export interface OptionsParams {
@@ -150,12 +151,7 @@ export function PanelState({
   emptyText?: string;
   children: React.ReactNode;
 }) {
-  if (loading)
-    return (
-      <div className="flex h-full items-center justify-center gap-2 text-xs text-faint">
-        <Loader2 size={14} className="animate-spin" /> Loading…
-      </div>
-    );
+  if (loading) return <LogoLoader />;
   if (error && empty)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1.5 p-4 text-center text-xs text-muted">
