@@ -10,7 +10,7 @@ registerPanel<BasisParams>({
   title: "Basis & Term Structure",
   category: "futures",
   icon: CalendarRange,
-  description: "Annualised basis curve of dated futures across venues, with backfilled basis history.",
+  description: "Futures premium over spot, by expiry",
   component: lazy(() => import("./BasisPanel")),
   defaultParams: { channel: "terra", res: "1h" },
   keywords: ["basis", "term structure", "contango", "backwardation", "dated futures", "expiry", "carry"],
