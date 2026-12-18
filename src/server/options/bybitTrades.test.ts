@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { bybitTradeHistory } from "./bybitTrades";
+import { bybitFlow, bybitTradeHistory, persistBybitTrades } from "./bybitTrades";
 
 const symbol = "BTC-20DEC26-44000-P-USDT";
 const hour = 3600000;
@@ -33,4 +33,24 @@ it("only serves cache on failure when prints are available in the requested wind
   await bybitTradeHistory(db, symbol, "1h", 4 * hour, 4, async () => [print(1, hour, 10), print(2, 3 * hour, 12)]);
   const result = await bybitTradeHistory(db, symbol, "5m", 4 * hour, 12, offline);
   expect(result).toMatchObject({ hasMore: true, source: "cache", coverage: { trades: 1 } });
+});
+
+it("serves flow with side, premium and block flags, and pages without gaps", () => {
+  const flow = (seq: number, time: number, side?: string, extra = {}) =>
+    ({ ...print(seq, time, 100), side, iv: "0.6", iP: "45000", ...extra });
+  persistBybitTrades(db, [
+    flow(1, hour, "Buy"), flow(2, 2 * hour, "Sell", { isBlockTrade: true }), flow(3, 3 * hour, "Buy"),
+    flow(4, 3 * hour, undefined), flow(5, 3 * hour, "Buy", { symbol: "ETH-20DEC26-3000-C-USDT" }),
+    flow(6, 3 * hour, "Buy", { size: "0.01" }),
+  ]);
+  const recent = bybitFlow(db, "BTC", 4 * hour, 0, 2, 50);
+  expect(recent.data.map((t) => t.tradeId)).toEqual(["2", "3"]);
+  expect(recent.data[0]).toMatchObject({
+    venue: "bybit", base: "BTC", strike: 44000, optionType: "put", side: "sell",
+    block: true, premiumUsd: 200, iv: 0.6, indexPrice: 45000,
+  });
+  expect(recent).toMatchObject({ hasMore: true, scannedTo: 2 * hour, recordedSince: hour });
+  const older = bybitFlow(db, "BTC", recent.scannedTo, 0, 10, 50);
+  expect(older.data.map((t) => t.tradeId)).toEqual(["1", "2"]);
+  expect(older.hasMore).toBe(false);
 });
