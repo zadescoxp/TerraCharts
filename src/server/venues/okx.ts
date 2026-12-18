@@ -44,27 +44,8 @@ export const okx: VenueConnector = {
     return out;
   },
 
-  async fetchKlines(inst, res, endTime, limit) {
-    // history-candles serves deep history; `after` returns bars older than ts.
-    const rows = (await client.getHistoricCandles({
-      instId: inst.venueSymbol,
-      bar: BAR[res],
-      after: String(endTime),
-      limit: String(Math.min(limit, 100)),
-    } as any)) as any[];
-    return rows
-      .map(
-        (k): Candle => ({
-          time: Number(k[0]),
-          open: Number(k[1]),
-          high: Number(k[2]),
-          low: Number(k[3]),
-          close: Number(k[4]),
-          volume: Number(k[6] ?? k[5]),
-          turnover: Number(k[7] ?? 0),
-        }),
-      )
-      .reverse();
+  fetchKlines(inst, res, endTime, limit) {
+    return okxCandles(inst.venueSymbol, res, endTime, limit);
   },
 
   // ---- charting history (added by the charting workstream) ----
@@ -114,3 +95,26 @@ export const okx: VenueConnector = {
 const OKX_STAT_PERIOD: Partial<Record<Resolution, string>> = {
   "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "2h": "2H", "4h": "4H", "6h": "6H", "12h": "12H", "1d": "1D", "1w": "1W",
 };
+
+export async function okxCandles(symbol: string, res: Resolution, endTime: number, limit: number) {
+  // history-candles serves deep history; `after` returns bars older than ts.
+  const rows = (await client.getHistoricCandles({
+    instId: symbol,
+    bar: BAR[res],
+    after: String(endTime),
+    limit: String(Math.min(limit, 100)),
+  } as any)) as any[];
+  return rows
+    .map(
+      (k): Candle => ({
+        time: Number(k[0]),
+        open: Number(k[1]),
+        high: Number(k[2]),
+        low: Number(k[3]),
+        close: Number(k[4]),
+        volume: Number(k[6] ?? k[5]),
+        turnover: Number(k[7] ?? 0),
+      }),
+    )
+    .reverse();
+}
