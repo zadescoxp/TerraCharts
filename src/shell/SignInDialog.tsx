@@ -91,7 +91,7 @@ function SignInBody({ prompt, failed }: { prompt: NonNullable<ReturnType<typeof 
 
   const copy =
     prompt === "manual"
-      ? "Save and sync workspaces, stack indicators, use grid layouts and open more windows."
+      ? "Unlock every window, alerts, grid layouts and unlimited indicators and drawings, saved across your devices."
       : FEATURE_COPY[prompt];
 
   const switchTab = (t: Tab) => {
