@@ -5,6 +5,7 @@ import type { DockviewApi } from "dockview-react";
 import type { Instrument } from "./types";
 import { ANON_LIMITS, GUEST_PANELS, gate } from "./entitlements";
 import { getPanel } from "./panels";
+import { isPhone } from "./phone";
 
 /**
  * Link groups: like pro terminals, panels share a colour channel. Changing the
@@ -39,8 +40,10 @@ export const useWorkspace = create<WorkspaceState>((set) => ({
     violet: "binance:perp:SOLUSDT",
     amber: "bybit:perp:NVDAUSDT",
   },
-  setChannelInstrument: (ch, id) =>
-    set((s) => ({ channels: { ...s.channels, [ch]: id } })),
+  setChannelInstrument: (ch, id) => {
+    set((s) => ({ channels: { ...s.channels, [ch]: id } }));
+    if (isPhone()) showChart(ch);
+  },
   instruments: {},
   putInstruments: (list) =>
     set((s) => {
@@ -52,6 +55,15 @@ export const useWorkspace = create<WorkspaceState>((set) => ({
   setOptionsUnderlying: (ch, base) =>
     set((s) => ({ optionsUnderlying: { ...s.optionsUnderlying, [ch]: base } })),
 }));
+
+/** A phone shows one window, so picking a market anywhere has to bring up its chart. */
+function showChart(ch: LinkChannel) {
+  const api = useWorkspace.getState().api;
+  const charts = api?.panels.filter((p) => p.params?.panelType === "chart") ?? [];
+  const linked = charts.find((p) => (p.params?.channel ?? "terra") === ch);
+  if (linked) linked.api.setActive();
+  else openPanel("chart", { channel: ch });
+}
 
 let panelSeq = 0;
 
@@ -68,6 +80,13 @@ export function openPanel(
   const def = getPanel(panelType);
   if (!api || !def) return;
   if (!GUEST_PANELS.includes(panelType) && !gate("pro-panel")) return;
+  const phone = isPhone();
+  // With one window on screen a second copy would only be in the way.
+  const same = phone ? api.panels.find((p) => p.params?.panelType === panelType) : undefined;
+  if (same) {
+    if (Object.keys(params).length) same.api.updateParameters({ ...same.params, ...params });
+    return same.api.setActive();
+  }
   if (api.panels.length >= ANON_LIMITS.panels && !gate("multi-panel")) return;
   const id = `${panelType}-${Date.now().toString(36)}-${panelSeq++}`;
   api.addPanel({
@@ -75,7 +94,7 @@ export function openPanel(
     component: "host",
     title: opts.title ?? def.title,
     params: { panelType, channel: "terra", ...def.defaultParams, ...params },
-    ...(opts.position ? { position: opts.position as never } : {}),
-    ...(opts.floating ? { floating: true } : {}),
+    ...(opts.position && !phone ? { position: opts.position as never } : {}),
+    ...(opts.floating && !phone ? { floating: true } : {}),
   });
 }
