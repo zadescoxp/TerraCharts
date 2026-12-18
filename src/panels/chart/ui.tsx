@@ -132,7 +132,7 @@ export function MenuItem({
 }
 
 export function MenuLabel({ children }: { children: ReactNode }) {
-  return <div className="px-2 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wider text-faint">{children}</div>;
+  return <div className="px-2 pb-1 pt-2 text-[11px] font-medium text-faint">{children}</div>;
 }
 
 /** Centered modal rendered into body. */
