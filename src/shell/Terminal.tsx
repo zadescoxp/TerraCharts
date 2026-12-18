@@ -15,9 +15,9 @@ import { StatusBar } from "./StatusBar";
 import { CommandPalette } from "./CommandPalette";
 import { SignInDialog } from "./SignInDialog";
 import { usePalette } from "./palette";
+import { LAYOUT_KEY } from "./layoutKey";
 import { applyDefaultLayout, applyGridPreset, GRID_PRESETS } from "./layouts";
 
-const LAYOUT_KEY = "terra.layout.v1";
 const components = { host: PanelHost };
 
 export function Terminal() {
@@ -128,7 +128,7 @@ export function Terminal() {
   return (
     <div className="flex h-full flex-col">
       <TopBar />
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 px-2">
         <DockviewReact
           className="dockview-theme-terra h-full"
           components={components}
