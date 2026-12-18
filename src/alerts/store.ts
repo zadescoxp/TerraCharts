@@ -39,7 +39,7 @@ const patch = (pick: (a: Alert) => boolean, p: Partial<Alert>) =>
 
 export const pauseAlert = (id: string) => patch((a) => a.id === id, { status: "paused" });
 /** Turn on again, also after it has gone off. */
-export const resumeAlert = (id: string) => patch((a) => a.id === id, { status: "active", armed: true, seen: true });
+export const resumeAlert = (id: string) => gate("alerts") && patch((a) => a.id === id, { status: "active", armed: true, seen: true });
 export const removeAlert = (id: string) => patch((a) => a.id === id, { deleted: true });
 export const markSeen = (id?: string) => patch((a) => isUnseen(a) && (!id || a.id === id), { seen: true });
 
