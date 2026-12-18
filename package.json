@@ -9,7 +9,8 @@
     "start": "next start --port 3300",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "node scripts/browser-indicators.mjs && node scripts/browser-drawings.mjs"
   },
   "dependencies": {
     "@siebly/hyperliquid-api": "^1.0.3",
@@ -38,6 +39,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "playwright-core": "^1.56.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
