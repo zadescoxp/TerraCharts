@@ -6,7 +6,7 @@ import {
   type Resolution,
   type SeriesPoint,
   type Venue,
-} from "@/core/types";
+} from "../../core/types";
 import { db } from "../db";
 import { CONNECTORS, resolveInstrument } from "../venues";
 import type { VenueConnector } from "../venues/types";
@@ -69,7 +69,7 @@ export function seriesResolution(kind: SeriesKind, venue: Venue, res: Resolution
 const stepOf = (kind: SeriesKind, sres: Resolution) => (kind === "funding" ? FUNDING_STEP : RESOLUTION_MS[sres]);
 
 function getFloor(key: string): number | null {
-  const row = db().prepare("SELECT value FROM kv WHERE key = ?").get(`series-floor:${key}`) as
+  const row = db().prepare("SELECT value FROM kv WHERE key = ? AND updated > ?").get(`series-floor:${key}`, Date.now() - 3_600_000) as
     | { value: string }
     | undefined;
   return row ? Number(row.value) : null;
@@ -99,7 +99,8 @@ export async function backfillSeries(q: SeriesQuery): Promise<BackfillResponse<S
 
   const sres = seriesResolution(q.kind, inst.venue, q.res);
   const step = stepOf(q.kind, sres);
-  const key = `${q.kind}:${inst.id}:${sres}`;
+  // Market panels normalize OI to USD. Chart connectors may report base units.
+  const key = `${q.kind === "oi" ? "chart:oi" : q.kind}:${inst.id}:${sres}`;
   const now = Date.now();
   const end = Math.min(q.end, now + step);
   let start = q.start ?? end - step * (q.limit ?? 500);
@@ -111,7 +112,7 @@ export async function backfillSeries(q: SeriesQuery): Promise<BackfillResponse<S
   const floor = getFloor(key);
   const effStart = floor != null ? Math.max(start, floor) : start;
   const liveCutoff = now - step; // never cache points this recent
-  const tol = step * 1.5;
+  const tol = q.kind === "funding" ? step * 1.5 : step;
 
   const select = () =>
     db().prepare("SELECT time, value FROM series WHERE key = ? AND time >= ? AND time < ? ORDER BY time")
@@ -121,10 +122,10 @@ export async function backfillSeries(q: SeriesQuery): Promise<BackfillResponse<S
   const first = rows[0]?.time;
   const last = rows.at(-1)?.time;
   const headOk = last != null && last >= Math.min(end, liveCutoff) - tol && end <= liveCutoff;
-  const tailOk = first != null && first <= effStart + tol;
+  const tailOk = first != null && first < effStart + tol;
   // Event series (funding) have irregular spacing; trust the tail/head checks.
   const denseOk =
-    q.kind === "funding" || (first != null && last != null && rows.length >= ((last - first) / step) * 0.9);
+    q.kind === "funding" || rows.every((point, i) => !i || point.time - rows[i - 1].time === step);
 
   const hasMoreOf = () => truncated || floor == null || start > floor;
 
@@ -159,14 +160,14 @@ export async function backfillSeries(q: SeriesQuery): Promise<BackfillResponse<S
       break;
     }
     out.unshift(...older);
-    cursor = older[0].time;
+    cursor = Math.min(...older.map((point) => point.time));
   }
 
   const ins = db().prepare("INSERT OR REPLACE INTO series (key, time, value) VALUES (?, ?, ?)");
   db().transaction((list: SeriesPoint[]) => {
     for (const p of list) if (p.time < liveCutoff) ins.run(key, p.time, p.value);
   })(out);
-  if (exhaustedAt != null && exhaustedAt > start) setFloor(key, exhaustedAt);
+  if (out.length && exhaustedAt != null && exhaustedAt > start) setFloor(key, exhaustedAt);
 
   // Merge cache + fresh (fresh wins), clipped to the window.
   const merged = new Map<number, number>();
@@ -182,7 +183,7 @@ export async function backfillSeries(q: SeriesQuery): Promise<BackfillResponse<S
     instrumentId: inst.id,
     resolution: sres,
     data: rows,
-    hasMore: truncated || newFloor == null || start > newFloor,
+    hasMore: exhaustedAt == null && (truncated || newFloor == null || start > newFloor),
     source: inst.venue,
   };
 }
