@@ -69,7 +69,7 @@ export const INDICATORS: IndicatorDef[] = [
   { name: "ATR", title: "Average True Range", category: "Volatility", pane: "sub", description: "Wilder's average true range.", inputs: [L("Length", 14)] },
 
   // ---------- Volume ----------
-  { name: "VOL", title: "Volume", category: "Volume", pane: "sub", description: "Volume bars with moving averages. Free: doesn't count against the limit.", inputs: [L("MA 1", 5), L("MA 2", 10), L("MA 3", 20)], free: true },
+  { name: "VOL", title: "Volume", category: "Volume", pane: "sub", description: "Volume bars with moving averages. Doesn't count against the limit.", inputs: [L("MA 1", 5), L("MA 2", 10), L("MA 3", 20)], free: true },
   { name: "VPVR", title: "Volume Profile (visible range)", category: "Volume", pane: "main", description: "Volume by price for the bars on screen, with POC and value area.", inputs: [L("Rows", 24, 6, 200), L("Value area %", 70, 10, 100), L("Width %", 25, 5, 60)], keywords: ["profile", "vpvr", "poc"] },
   { name: "OBV", title: "On Balance Volume", category: "Volume", pane: "sub", description: "Cumulative signed volume.", inputs: [L("MA", 30)] },
   { name: "PVT", title: "Price Volume Trend", category: "Volume", pane: "sub", description: "Volume weighted by percent change." },
