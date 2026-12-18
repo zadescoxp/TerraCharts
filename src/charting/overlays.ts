@@ -191,6 +191,23 @@ base("arrow", 3, ({ coordinates, overlay }) => {
   ];
 });
 
+// Keep the saved overlay name. The stock annotation expects a plain string
+// in extendData, whereas TerraCharts stores style and optional text together.
+base("simpleAnnotation", 2, ({ chart, coordinates, overlay }) => {
+  if (!coordinates.length) return [];
+  const style = styleOf(overlay);
+  const { x, y } = coordinates[0];
+  const end = { x, y: y - 36 };
+  return [
+    seg(coordinates[0], end, lineStyle(style)),
+    {
+      type: "text",
+      attrs: { ...end, text: fmt(chart, pointVal(overlay, 0)), align: "center", baseline: "bottom" },
+      styles: labelStyle(COLORS.text, withAlpha(style.color, 0.85)),
+    },
+  ];
+});
+
 base(
   "note",
   2,
