@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Command } from "cmdk";
 import { listCommands, subscribeCommands } from "@/core/commands";
 import { useWorkspace, openPanel } from "@/core/workspace";
@@ -10,22 +10,21 @@ import { AssetLogo, VenueLogo } from "@/data/logos";
 import { usePalette } from "./palette";
 
 export function CommandPalette() {
-  const { open, mode, onPick, kinds, hide } = usePalette();
+  const open = usePalette((s) => s.open);
+  return open ? <PaletteContent /> : null;
+}
+
+function PaletteContent() {
+  const { mode, onPick, kinds, hide } = usePalette();
   const [q, setQ] = useState("");
   const instruments = useWorkspace((s) => s.instruments);
   const commands = useSyncExternalStore(subscribeCommands, listCommands, listCommands);
-
-  useEffect(() => {
-    if (open) setQ("");
-  }, [open]);
 
   const all = useMemo(() => Object.values(instruments), [instruments]);
   const hits = useMemo(() => {
     const pool = kinds ? all.filter((i) => kinds.includes(i.kind)) : all;
     return searchInstruments(pool, q, mode === "instrument" ? 60 : 12);
   }, [all, q, kinds, mode]);
-
-  if (!open) return null;
 
   const pick = (i: Instrument) => {
     if (onPick) onPick(i);
