@@ -96,6 +96,11 @@ export async function getChain(base: string, venues: OptionVenue[] = [...OPTION_
   results.forEach((r, i) => {
     const v = wanted[i];
     if (r.status === "fulfilled") {
+      // A stale cache fallback must not enter new snapshots or best bid/ask comparisons.
+      if (Date.now() - r.value.asOf > 60_000) {
+        status[v] = { ok: false, count: 0, asOf: r.value.asOf, error: "Stale quotes" };
+        return;
+      }
       quotes.push(...r.value.quotes);
       status[v] = { ok: true, count: r.value.quotes.length, asOf: r.value.asOf };
       if (r.value.index) indexes.push(r.value.index);
