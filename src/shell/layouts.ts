@@ -3,6 +3,7 @@
 import type { DockviewApi } from "dockview-react";
 import { Columns2, Grid2x2, LayoutPanelLeft, Rows2, type LucideIcon } from "lucide-react";
 import { getPanel } from "@/core/panels";
+import { isPhone } from "@/core/phone";
 
 let seq = 0;
 const nid = (t: string) => `${t}-${Date.now().toString(36)}-${seq++}`;
@@ -20,7 +21,8 @@ function add(
     component: "host",
     title: def.title,
     params: { panelType: def.id, channel: "terra", ...def.defaultParams, ...params },
-    ...(position ? { position } : {}),
+    // On a phone every window is a tab of the same full-screen group.
+    ...(position && !isPhone() ? { position } : {}),
   });
 }
 
@@ -33,6 +35,7 @@ export function applyDefaultLayout(api: DockviewApi) {
   add(api, side, {}, { referencePanel: chart.id, direction: "right" });
   if (getPanel("options-chain")) add(api, "options-chain", {}, { referencePanel: chart.id, direction: "below" });
   chart.api.setActive();
+  if (isPhone()) return;
   // Give the chart most of the width.
   try {
     chart.group.api.setSize({ width: Math.round(api.width * 0.72) });
