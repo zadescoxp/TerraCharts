@@ -262,7 +262,7 @@ function Flow({ params, updateParams, setTitle, panel, minPremium }: PanelProps<
         <PanelState loading={loading && !shown.length} error={errors.join(" · ") || undefined} empty={!shown.length && !olderVenues.length} emptyText="No prints match the filters yet">
           <div className="h-full overflow-auto">
             <table className="w-full border-collapse">
-              <thead className="sticky top-0 z-10 bg-surface text-[10px] uppercase tracking-wide text-faint">
+              <thead className="sticky top-0 z-10 bg-surface text-[11px] text-faint">
                 <tr className="border-b border-line">
                   <th className="px-2 py-1 text-left font-medium">Time</th>
                   <th className="px-2 py-1 text-left font-medium">Venue</th>
