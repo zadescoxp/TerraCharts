@@ -1,7 +1,8 @@
 import "server-only";
 import type { OptionQuote } from "@/core/types";
 import { cached } from "@/server/db";
-import { OPTION_VENUES, type OptionChainResponse, type OptionVenue, type UnderlyingInfo, type VenueStatus } from "@/options/types";
+import { withTimeout } from "../timeout";
+import { OPTION_VENUES, type OptionChainResponse, type OptionVenue, type UnderlyingInfo, type VenueStatus } from "../../options/types";
 import { binanceBases, binanceChain } from "./binance";
 import { bybitBases, bybitChain } from "./bybit";
 import type { VenueChain } from "./common";
@@ -25,6 +26,9 @@ const BASES: Record<OptionVenue, () => Promise<string[]>> = {
 /** Chain cache TTL: short, panels poll every ~10 s. */
 export const CHAIN_TTL_MS = 8_000;
 
+/** The exchange SDKs wait far longer than this, and the chain is as slow as its slowest venue. */
+export const VENUE_TIMEOUT_MS = 6_000;
+
 /** Collapse concurrent identical loads into one promise. */
 const inflight = new Map<string, Promise<unknown>>();
 function dedupe<T>(key: string, load: () => Promise<T>): Promise<T> {
@@ -42,31 +46,39 @@ interface CachedVenueChain extends VenueChain {
 async function venueChain(venue: OptionVenue, base: string): Promise<CachedVenueChain> {
   const key = `opt:chain:${venue}:${base}`;
   return dedupe(key, () =>
-    cached<CachedVenueChain>(key, CHAIN_TTL_MS, async () => ({ ...(await CHAIN[venue](base)), asOf: Date.now() })),
+    cached<CachedVenueChain>(key, CHAIN_TTL_MS, async () => ({ ...(await withTimeout(CHAIN[venue](base), VENUE_TIMEOUT_MS, venue)), asOf: Date.now() })),
+  );
+}
+
+/** Cached per venue, so one failure does not hide that venue from everyone for an hour. */
+function venueBases(venue: OptionVenue): Promise<string[]> {
+  const key = `opt:bases:${venue}`;
+  return dedupe(key, () =>
+    cached(key, 60 * 60_000, async () => {
+      const bases = await withTimeout(BASES[venue](), VENUE_TIMEOUT_MS, venue);
+      if (!bases.length) throw new Error(`${venue} listed no options`);
+      return bases;
+    }),
   );
 }
 
 export async function getUnderlyings(): Promise<UnderlyingInfo[]> {
-  return dedupe("opt:underlyings", () =>
-    cached("opt:underlyings", 60 * 60_000, async () => {
-      const lists = await Promise.allSettled(OPTION_VENUES.map((v) => BASES[v]()));
-      const by = new Map<string, OptionVenue[]>();
-      lists.forEach((r, i) => {
-        if (r.status !== "fulfilled") return;
-        for (const b of r.value) by.set(b, [...(by.get(b) ?? []), OPTION_VENUES[i]]);
-      });
-      if (!by.size) throw new Error("no option venues reachable");
-      const order = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"];
-      return [...by.entries()]
-        .map(([base, venues]) => ({ base, venues }))
-        .sort((a, b) => {
-          const ia = order.indexOf(a.base);
-          const ib = order.indexOf(b.base);
-          if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-          return b.venues.length - a.venues.length || a.base.localeCompare(b.base);
-        });
-    }),
-  );
+  const lists = await Promise.allSettled(OPTION_VENUES.map(venueBases));
+  const by = new Map<string, OptionVenue[]>();
+  lists.forEach((r, i) => {
+    if (r.status !== "fulfilled") return;
+    for (const b of r.value) by.set(b, [...(by.get(b) ?? []), OPTION_VENUES[i]]);
+  });
+  if (!by.size) throw new Error("no option venues reachable");
+  const order = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"];
+  return [...by.entries()]
+    .map(([base, venues]) => ({ base, venues }))
+    .sort((a, b) => {
+      const ia = order.indexOf(a.base);
+      const ib = order.indexOf(b.base);
+      if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      return b.venues.length - a.venues.length || a.base.localeCompare(b.base);
+    });
 }
 
 export function parseVenues(v: string | null): OptionVenue[] {
