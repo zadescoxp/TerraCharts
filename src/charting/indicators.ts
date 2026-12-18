@@ -57,7 +57,7 @@ reg({
   series: "price",
   calcParams: [0, 1],
   figures: [line("vwap", "VWAP"), line("up", "+σ"), line("dn", "−σ")],
-  styles: { lines: [{ color: COLORS.terra, size: 1.5 }, { color: "rgba(255,106,61,0.45)", style: "dashed" as never }, { color: "rgba(255,106,61,0.45)" }] } as never,
+  styles: { lines: [{ color: COLORS.terra, size: 1.5 }, { color: "rgba(26,124,255,0.45)", style: "dashed" as never }, { color: "rgba(26,124,255,0.45)" }] } as never,
   calc: (d, ind) => {
     const [mode, k] = ind.calcParams;
     let pv = 0, vol = 0, pv2 = 0, period = -1;
