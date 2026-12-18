@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { RESOLUTION_MS, type Resolution } from "@/core/types";
 import { METRIC_KEYS, type MetricKey } from "@/options/analytics";
 import { dvolHistory, metricHistory, optionOhlc, optionTrades, realisedVol } from "@/server/options/history";
-import { startBybitOptionHistory } from "@/server/options/bybit";
+import { bybitTrades, startBybitOptionHistory } from "@/server/options/bybit";
 import { ensureSnapshotter } from "@/server/options/snapshotter";
 
 export const runtime = "nodejs";
@@ -14,7 +14,8 @@ export const runtime = "nodejs";
  *   kind=rv      &base=BTC&window=30&days=365                 realised vol (decimal)
  *   kind=ohlc    &instrument=deribit:option:BTC-...&res=1h    per-option OHLC (venue units)
  *                  Bybit returns partial coverage from observed executions only.
- *   kind=trades  &base=BTC&since=&end=&limit=&minPremium=     option prints (Deribit), block flags
+ *   kind=trades  &base=BTC&since=&end=&limit=&minPremium=     option prints, block flags
+ *                  &venue=deribit (default) | bybit. Bybit has only the prints this server recorded.
  *   kind=metric  &base=BTC&key=atm30&res=1h&end=&limit=       snapshotted chain metrics
  */
 export async function GET(req: NextRequest) {
@@ -50,8 +51,14 @@ export async function GET(req: NextRequest) {
       case "trades": {
         const tEnd = Number(q.get("end") ?? now);
         const since = Number(q.get("since") ?? tEnd - 24 * 3600_000);
-        body = await optionTrades(base, tEnd, since, int("limit", 2000, 1, 10000), Number(q.get("minPremium") ?? 0) || 0);
-        maxAge = 10;
+        const venue = q.get("venue") ?? "deribit";
+        if (venue !== "deribit" && venue !== "bybit") return NextResponse.json({ error: "venue: deribit | bybit" }, { status: 400 });
+        if (!Number.isSafeInteger(tEnd) || !Number.isSafeInteger(since) || since < 0 || since > tEnd) {
+          return NextResponse.json({ error: "bad trade window" }, { status: 400 });
+        }
+        const load = venue === "bybit" ? bybitTrades : optionTrades;
+        body = await load(base, tEnd, since, int("limit", 2000, 1, 10000), Number(q.get("minPremium") ?? 0) || 0);
+        maxAge = venue === "bybit" ? 0 : 10;
         break;
       }
       case "metric": {
