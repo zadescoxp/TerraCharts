@@ -1,6 +1,6 @@
 "use client";
 
-import { RESOLUTION_MS, type Candle, type Instrument, type Resolution } from "@/core/types";
+import type { BackfillResponse, Candle, Instrument, Resolution } from "@/core/types";
 import { canStream, subscribeTopic } from "./hub";
 
 /**
@@ -9,41 +9,33 @@ import { canStream, subscribeTopic } from "./hub";
  * venue subscription. Returns an unsubscribe function. Signature unchanged
  * from the per-chart version so the chart keeps working.
  *
- * When the venue cannot stream this resolution (e.g. Gate 3m, Hyperliquid 6h),
- * the 1m stream is aggregated into bars of the requested size instead.
+ * For non-native periods, refresh the full in-progress server rollup. Starting
+ * a new minute accumulator mid-bar would erase earlier highs, lows and volume.
  */
 export function subscribeKlines(inst: Instrument, res: Resolution, onBar: (c: Candle) => void): () => void {
   if (canStream(inst, "kline", res)) return subscribeTopic(inst, "kline", (e) => e.kline && onBar(e.kline), res);
 
-  // Fallback: roll 1m bars up into `res` buckets.
-  const step = RESOLUTION_MS[res];
-  let cur: Candle | null = null;
-  const minuteClosed = new Map<number, Candle>(); // per-minute latest, for the open bucket
-  return subscribeTopic(
-    inst,
-    "kline",
-    (e) => {
-      const k = e.kline;
-      if (!k) return;
-      const bucket = Math.floor(k.time / step) * step;
-      if (!cur || cur.time !== bucket) {
-        minuteClosed.clear();
-        cur = null;
-      }
-      minuteClosed.set(k.time, k);
-      const mins = [...minuteClosed.values()].sort((a, b) => a.time - b.time);
-      cur = {
-        time: bucket,
-        open: cur?.open ?? mins[0].open,
-        high: Math.max(...mins.map((m) => m.high), cur?.high ?? -Infinity),
-        low: Math.min(...mins.map((m) => m.low), cur?.low ?? Infinity),
-        close: k.close,
-        volume: mins.reduce((s, m) => s + m.volume, 0),
-        turnover: mins.reduce((s, m) => s + (m.turnover ?? 0), 0),
-      };
-      onBar(cur);
-    },
-    "1m",
-  );
+  const query = new URLSearchParams({ instrument: inst.id, res, limit: "2" });
+  const controller = new AbortController();
+  let pending = false;
+  const refresh = async () => {
+    if (pending || document.hidden) return;
+    pending = true;
+    try {
+      const response = await fetch(`/api/backfill/klines?${query}`, { signal: controller.signal, cache: "no-store" });
+      if (!response.ok) return;
+      const result: BackfillResponse<Candle> = await response.json();
+      const last = result.data.at(-1);
+      if (last && !controller.signal.aborted) onBar(last);
+    } catch {
+      // Retain the last complete update during a network outage.
+    } finally {
+      pending = false;
+    }
+  };
+  const timer = setInterval(refresh, 10_000);
+  return () => {
+    controller.abort();
+    clearInterval(timer);
+  };
 }
-
