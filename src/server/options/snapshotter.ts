@@ -9,9 +9,7 @@ import { metricKey } from "./history";
  * butterfly, put/call ratios, GEX, zero-gamma, max pain), so we snapshot them
  * into the SQLite `series` table every 5 minutes while the server runs.
  *
- * Started lazily by the options API routes (`ensureSnapshotter()`); the
- * master session may also call it from `instrumentation.ts` to make it
- * always-on.
+ * Started by instrumentation.ts with a lazy fallback in the options routes.
  */
 export const SNAPSHOT_INTERVAL_MS = 5 * 60_000;
 const CORE_BASES = ["BTC", "ETH", "SOL", "XRP"];
@@ -62,6 +60,8 @@ export function ensureSnapshotter() {
     try {
       await snapshotOnce();
       state.last = Date.now();
+    } catch (error) {
+      console.warn("[options-snapshot]", error);
     } finally {
       state.running = false;
     }
@@ -69,9 +69,6 @@ export function ensureSnapshotter() {
   state.timer = setInterval(tick, SNAPSHOT_INTERVAL_MS);
   state.timer.unref?.();
   globalThis.__terraOptSnap = state;
-  // First snapshot shortly after boot, unless one landed in this bucket already.
-  setTimeout(() => {
-    const row = db().prepare("SELECT MAX(time) AS t FROM series WHERE key = ?").get(metricKey("BTC", "atm30")) as { t: number | null };
-    if (!row.t || Date.now() - row.t > SNAPSHOT_INTERVAL_MS) void tick();
-  }, 3000).unref?.();
+  // Writes are idempotent within each five-minute bucket.
+  setTimeout(tick, 3000).unref?.();
 }
