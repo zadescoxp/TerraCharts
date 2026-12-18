@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, LayoutGrid, Plus, Search, Lock } from "lucide-react";
+import { ChevronDown, LayoutGrid, Plus, Search, Lock, Settings } from "lucide-react";
 import { listPanels, type PanelCategory } from "@/core/panels";
 import { openPanel, useWorkspace } from "@/core/workspace";
 import { GATES_ENABLED, gate, useEntitlements } from "@/core/entitlements";
@@ -9,6 +9,8 @@ import { usePalette } from "./palette";
 import { GRID_PRESETS, applyGridPreset, applyDefaultLayout } from "./layouts";
 import { Logo } from "./Logo";
 import { AccountMenu } from "./AccountMenu";
+import { AlertsMenu } from "@/alerts/ui";
+import { openSettings } from "@/core/settingsDialog";
 
 const CATEGORY_LABEL: Record<PanelCategory, string> = {
   charts: "Charts",
@@ -150,6 +152,15 @@ export function TopBar() {
         </kbd>
       </button>
 
+      <AlertsMenu />
+      <button
+        onClick={() => openSettings("chart")}
+        aria-label="Settings"
+        title="Settings"
+        className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white/5 hover:text-text"
+      >
+        <Settings size={16} />
+      </button>
       <AccountMenu />
     </header>
   );
