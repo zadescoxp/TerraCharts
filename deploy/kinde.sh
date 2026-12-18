@@ -3,6 +3,8 @@
 # secret without showing it. Issuer and client ID come from .env.local.
 #   SERVER=terra@1.2.3.4 SITE=https://example.com deploy/kinde.sh
 set -euo pipefail
+# Settings can be kept in deploy/.env, which is not committed.
+ENV="$(dirname "$0")/.env"; if [ -f "$ENV" ]; then set -a; . "$ENV"; set +a; fi
 : "${SERVER:?}" "${SITE:?}"
 cd "$(dirname "$0")/.."
 value() { sed -n "s/^$1=//p" .env.local | tail -1 | tr -d "\"'\r"; }
