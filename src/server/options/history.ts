@@ -2,6 +2,7 @@ import "server-only";
 import { RESOLUTION_MS, type BackfillResponse, type Candle, type Resolution, type SeriesPoint } from "@/core/types";
 import { cached, db } from "@/server/db";
 import { backfillKlines } from "@/server/backfill/klines";
+import { okxCandles } from "@/server/venues/okx";
 import { deribitGet } from "@/server/venues/deribit";
 import type { MetricKey } from "@/options/analytics";
 import type { OptionTrade } from "@/options/types";
@@ -31,36 +32,34 @@ async function readThroughCandles(
 ): Promise<BackfillResponse<Candle>> {
   const step = RESOLUTION_MS[res];
   const now = Date.now();
-  const openBar = Math.floor(now / step) * step;
-  const end = Math.min(endTime, now + step);
+  const closedThrough = now - step;
+  const end = Math.min(endTime, now + 1);
   const start = end - step * limit;
   const rows = db()
     .prepare(
       `SELECT time, open, high, low, close, volume FROM candles
-       WHERE instrument = ? AND res = ? AND time >= ? AND time < ? AND time < ? ORDER BY time`,
+       WHERE instrument = ? AND res = ? AND time >= ? AND time < ? AND time <= ? ORDER BY time`,
     )
-    .all(key, res, start, end, openBar) as Candle[];
-  const closedWanted = Math.max(0, Math.min(limit, Math.floor((Math.min(end, openBar) - start) / step)));
-  if (closedWanted > 0 && rows.length >= closedWanted * 0.97 && end <= openBar) {
+    .all(key, res, start, end, closedThrough) as Candle[];
+  if (rows.length === limit && rows.every((c, i) => i === 0 || c.time - rows[i - 1].time === step)) {
     return { instrumentId: key, resolution: res, data: rows, hasMore: true, source: "cache" };
   }
   const out: Candle[] = [];
   let cursor = end;
-  for (let guard = 0; out.length < limit && guard < 20; guard++) {
+  for (let guard = 0; out.length < limit && guard < 64; guard++) {
     const batch = await page(cursor, Math.min(pageMax, limit - out.length));
-    const older = batch.filter((c) => c.time < cursor);
+    const older = batch.filter((c) => c.time < cursor).sort((a, b) => a.time - b.time);
     if (!older.length) break;
     out.unshift(...older);
     cursor = older[0].time;
-    if (older.length < Math.min(pageMax, limit - out.length + older.length) * 0.5) break;
   }
-  const data = [...new Map(out.map((c) => [c.time, c])).values()].sort((a, b) => a.time - b.time).slice(-limit);
+  const data = [...new Map([...rows, ...out].map((c) => [c.time, c])).values()].sort((a, b) => a.time - b.time).slice(-limit);
   const ins = db().prepare(
     `INSERT OR REPLACE INTO candles (instrument, res, time, open, high, low, close, volume, turnover)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
   );
   db().transaction((list: Candle[]) => {
-    for (const c of list) if (c.time < openBar) ins.run(key, res, c.time, c.open, c.high, c.low, c.close, c.volume ?? 0);
+    for (const c of list) if (c.time <= closedThrough) ins.run(key, res, c.time, c.open, c.high, c.low, c.close, c.volume ?? 0);
   })(data);
   return { instrumentId: key, resolution: res, data, hasMore: data.length >= limit * 0.5, source };
 }
@@ -128,7 +127,7 @@ export async function realisedVol(base: string, window: number, days: number): P
 /* ------------------------------------------------------------------ */
 
 const DERIBIT_RES: Partial<Record<Resolution, string>> = {
-  "1m": "1", "5m": "5", "15m": "15", "30m": "30", "1h": "60", "2h": "120", "4h": "240", "12h": "720", "1d": "1D",
+  "1m": "1", "5m": "5", "15m": "15", "30m": "30", "1h": "60", "2h": "120", "12h": "720", "1d": "1D",
 };
 const BINANCE_RES: Partial<Record<Resolution, string>> = {
   "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "12h": "12h", "1d": "1d", "1w": "1w",
@@ -136,11 +135,15 @@ const BINANCE_RES: Partial<Record<Resolution, string>> = {
 
 /**
  * OHLC for one option contract in the venue's quote units (coin for Deribit
- * inverse, USD for Deribit USDC and Binance).
+ * and OKX inverse, USD for linear contracts).
  */
 export async function optionOhlc(instrumentId: string, res: Resolution, end: number, limit: number) {
   const [venue, , symbol] = instrumentId.split(":");
   const step = RESOLUTION_MS[res];
+  if (venue === "okx") {
+    return readThroughCandles(instrumentId, res, end, limit, 100,
+      (cursor, n) => okxCandles(symbol, res, cursor, n), "okx");
+  }
   if (venue === "deribit") {
     const r = DERIBIT_RES[res];
     if (!r) throw new Error("unsupported resolution");
@@ -170,7 +173,7 @@ export async function optionOhlc(instrumentId: string, res: Resolution, end: num
       }));
     }, "binance");
   }
-  throw new Error("per-option OHLC is available for Deribit and Binance contracts");
+  throw new Error("per-option OHLC is available for Deribit, OKX and Binance contracts");
 }
 
 /* ------------------------------------------------------------------ */
