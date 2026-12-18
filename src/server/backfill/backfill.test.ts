@@ -82,13 +82,52 @@ it.each([
   const end = time + count * unit;
   cache.prepare("INSERT INTO candles VALUES (?, ?, ?, 99, 99, 99, 99, 99, 99)").run(instrument, res, time);
   const bars = Array.from({ length: count }, (_, i) => ({
-    ...candle(time + unit * i), high: 20 - i, low: -i, close: i + 1, turnover: 5,
+    ...candle(time + unit * i), open: 101, high: 120 - i, low: 100 - i, close: 101 + i, turnover: 5,
   }));
   venue.fetchKlines.mockResolvedValueOnce(bars);
   const result = await backfillKlines(instrument, res, end, 1);
   expect(venue.fetchKlines).toHaveBeenCalledWith(expect.anything(), native, end, count);
-  expect(result.data).toEqual([{ time, open: 1, high: 20, low: 1 - count, close: count, volume: count, turnover: count * 5 }]);
+  expect(result.data).toEqual([{ time, open: 101, high: 120, low: 101 - count, close: 100 + count, volume: count, turnover: count * 5 }]);
   expect((await backfillKlines(instrument, res, end, 1)).source).toBe("cache");
+});
+
+it("drops bars a chart cannot draw and keeps paging past them", async () => {
+  const bad = [
+    { ...candle(2 * hour), close: 0 },
+    { ...candle(3 * hour), high: NaN },
+    { ...candle(4 * hour), low: 5 },
+  ];
+  venue.fetchKlines.mockResolvedValueOnce([candle(hour), ...bad]).mockResolvedValueOnce([candle(0)]).mockResolvedValueOnce([]);
+  const result = await backfillKlines(id, "1h", 5 * hour, 5);
+  expect(result.data.map((c) => c.time)).toEqual([0, hour]);
+});
+
+it("shares one venue request between identical live charts", async () => {
+  const now = Date.now();
+  const bar = candle(Math.floor(now / hour) * hour);
+  venue.fetchKlines.mockResolvedValueOnce([bar]).mockResolvedValueOnce([]);
+  const [a, b] = await Promise.all([1, 2].map((ms) => backfillKlines("bybit:perp:SHARED", "1h", now + hour + ms, 2)));
+  expect(a.data).toEqual([bar]);
+  expect(b).toBe(a);
+  expect(venue.fetchKlines).toHaveBeenCalledTimes(2); // two pages, once
+});
+
+it("still returns candles when the cache cannot be written", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  cache.pragma("query_only = 1");
+  venue.fetchKlines.mockResolvedValueOnce([candle(0)]).mockResolvedValueOnce([]);
+  expect((await backfillKlines(id, "1h", 2 * hour, 2)).data).toEqual([candle(0)]);
+});
+
+it("gives up on a venue that never answers, and the next request starts fresh", async () => {
+  vi.useFakeTimers();
+  venue.fetchKlines.mockReturnValueOnce(new Promise(() => {}));
+  const hung = expect(backfillKlines(id, "1h", 2 * hour, 2)).rejects.toThrow("did not answer");
+  await vi.advanceTimersByTimeAsync(15_000);
+  await hung;
+  vi.useRealTimers();
+  venue.fetchKlines.mockResolvedValueOnce([candle(0)]).mockResolvedValueOnce([]);
+  expect((await backfillKlines(id, "1h", 2 * hour, 2)).data).toHaveLength(1);
 });
 
 it("includes the live partial candle but omits closed groups with missing constituents", async () => {
