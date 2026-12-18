@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Host_Grotesk } from "next/font/google";
+import { Analytics } from "@/shell/Analytics";
+import { NAME, SITE, SUMMARY, TAGLINE } from "@/shell/site";
 import "./globals.css";
 
 const hostGrotesk = Host_Grotesk({
@@ -8,25 +10,38 @@ const hostGrotesk = Host_Grotesk({
   display: "swap",
 });
 
-// Shared links need a full address for the preview image.
-const site = process.env.KINDE_SITE_URL || process.env.BETTER_AUTH_URL || "http://localhost:3300";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(site),
+  metadataBase: new URL(SITE),
+  applicationName: NAME,
+  title: { default: `${NAME}: live crypto charts, options and flow`, template: `%s | ${NAME}` },
+  description: SUMMARY,
+  openGraph: {
+    type: "website",
+    siteName: NAME,
+    title: `${TAGLINE} | ${NAME}`,
+    description: "Live charts, options and flow for crypto and stocks. Seven exchanges on one screen.",
+    url: "/",
+    locale: "en_US",
+  },
   twitter: { card: "summary_large_image" },
-  title: "TerraCharts — crypto futures, perps & options terminal",
-  description:
-    "Open-source terminal for crypto futures, perpetuals and options: charts, drawing tools, indicators, option chains, Greeks, volatility surfaces and dealer gamma.",
+  robots: { index: true, follow: true, "max-image-preview": "large" },
+  appleWebApp: { capable: true, title: NAME, statusBarStyle: "black" },
+  // Phones would turn prices into phone number links.
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {
   themeColor: "#05070c",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={hostGrotesk.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
