@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { isPhone } from "@/core/phone";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -35,7 +36,7 @@ export function IconBtn({
       onClick={onClick}
       className={cx(
         "flex shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-30",
-        size === "sm" ? "size-6" : "size-7",
+        size === "sm" ? "size-6 phone:size-8" : "size-7 phone:size-10",
         active ? "bg-terra-soft text-terra" : "text-muted hover:bg-white/6 hover:text-text",
         className,
       )}
@@ -86,6 +87,17 @@ export function Popover({
     anchor ? "fixed" : "absolute",
     className,
   );
+  // On a phone, menus come up from the bottom, where nothing can cut them off.
+  if (isPhone()) {
+    return createPortal(
+      <div className="fixed inset-0 z-[90] flex items-end bg-black/55">
+        <div ref={ref} className="max-h-[75dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line-strong bg-overlay p-2 pb-[calc(12px+env(safe-area-inset-bottom))] [&_button]:min-h-11 [&_button]:text-[14px]">
+          {children}
+        </div>
+      </div>,
+      document.body,
+    );
+  }
   if (anchor && typeof document !== "undefined") {
     const top = Math.max(8, Math.min(anchor.top, window.innerHeight - 360));
     return createPortal(
