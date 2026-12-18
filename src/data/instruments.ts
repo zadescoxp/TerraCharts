@@ -1,6 +1,6 @@
 "use client";
 
-import type { Instrument } from "@/core/types";
+import { VENUES, type Instrument } from "@/core/types";
 import { useWorkspace } from "@/core/workspace";
 import { useTickers } from "./live/tickers";
 
@@ -9,16 +9,21 @@ let loading: Promise<Instrument[]> | null = null;
 /** Load (once) the full futures/perp universe and cache it in the workspace store. */
 export function loadInstruments(): Promise<Instrument[]> {
   if (!loading) {
-    loading = fetch("/api/instruments")
-      .then((r) => r.json() as Promise<Instrument[]>)
-      .then((list) => {
-        useWorkspace.getState().putInstruments(list);
-        return list;
-      })
-      .catch((e) => {
+    // Populate each venue as soon as it responds, even if another is offline.
+    loading = Promise.allSettled(VENUES.map(async (venue) => {
+      const response = await fetch(`/api/instruments?venue=${venue}`);
+      if (!response.ok) throw new Error(`${venue} catalog unavailable`);
+      const list: Instrument[] = await response.json();
+      useWorkspace.getState().putInstruments(list);
+      return list;
+    })).then((results) => {
+      const list = results.flatMap((r) => r.status === "fulfilled" ? r.value : []);
+      if (!list.length) {
         loading = null;
-        throw e;
-      });
+        throw new Error("No instruments available");
+      }
+      return list;
+    });
   }
   return loading;
 }
