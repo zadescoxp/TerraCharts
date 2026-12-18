@@ -215,17 +215,22 @@ export default function OptionChainPanel(props: PanelProps<ChainParams>) {
 }
 
 function ContractDetail({ q, channel, onClose, hiddenColumns }: { hiddenColumns: Col[]; q: AggQuote; channel: ReturnType<typeof useOptionsPanel>["channel"]; onClose: () => void }) {
-  // Prefer a venue with OHLC history (Deribit, Binance) for the mini chart.
-  const histQuote = q.quotes.find((x) => x.venue === "deribit") ?? q.quotes.find((x) => x.venue === "binance") ?? q.quotes.find((x) => x.venue === "okx");
+  const [historyVenue, setHistoryVenue] = useState("deribit");
+  const histQuote = q.quotes.find((x) => x.venue === historyVenue) ??
+    q.quotes.find((x) => x.venue !== "bybit") ?? q.quotes[0];
+  const partial = histQuote?.venue === "bybit";
   const histId = histQuote?.instrumentId;
-  const [hist, setHist] = useState<{ id: string; data: Candle[]; error?: string } | null>(null);
+  const [hist, setHist] = useState<{ id: string; data: Candle[]; cached?: boolean; error?: string } | null>(null);
   useEffect(() => {
     if (!histId) return;
     let alive = true;
-    fetchHistory<Candle>({ kind: "ohlc", instrument: histId, res: "1h", limit: 24 * 14 })
-      .then((r) => alive && setHist({ id: histId, data: r.data }))
+    const load = () => fetchHistory<Candle>({ kind: "ohlc", instrument: histId, res: "1h", limit: 24 * 14 })
+      .then((r) => alive && setHist({ id: histId, data: r.data, cached: r.source === "cache" }))
       .catch((e) => alive && setHist({ id: histId, data: [], error: (e as Error).message }));
+    void load();
+    const timer = setInterval(() => { if (!document.hidden) void load(); }, 120000);
     return () => {
+      clearInterval(timer);
       alive = false;
     };
   }, [histId]);
@@ -279,7 +284,14 @@ function ContractDetail({ q, channel, onClose, hiddenColumns }: { hiddenColumns:
           <tbody>
             {q.quotes.map((x) => (
               <tr key={x.instrumentId}>
-                <td className="flex items-center gap-1 text-muted"><span className="size-1.5 rounded-full" style={{ background: VENUE_COLOR[x.venue] }} />{VENUE_LABEL[x.venue]}</td>
+                <td>
+                  <button type="button" title={`Show ${VENUE_LABEL[x.venue]} price history`}
+                    aria-pressed={histId === x.instrumentId} onClick={() => setHistoryVenue(x.venue)}
+                    className="flex items-center gap-1 text-muted hover:text-text hover:underline aria-pressed:text-terra">
+                    <span className="size-1.5 rounded-full" style={{ background: VENUE_COLOR[x.venue] }} />
+                    {VENUE_LABEL[x.venue]}
+                  </button>
+                </td>
                 <td className={`num text-right ${q.bidVenue === x.venue ? "text-up" : "text-muted"}`}>{fmtPrice(x.bid)}</td>
                 <td className={`num text-right ${q.askVenue === x.venue ? "text-down" : "text-muted"}`}>{fmtPrice(x.ask)}</td>
                 <td className="num text-right">{fmtIv(x.markIv)}</td>
@@ -291,23 +303,23 @@ function ContractDetail({ q, channel, onClose, hiddenColumns }: { hiddenColumns:
       </div>
       <div className="h-[149px] min-w-0 shrink-0 @min-[490px]:flex-1 p-1">
         {!histQuote ? (
-          <div className="flex h-full items-center justify-center text-[11px] text-faint">Price history is available for Deribit, OKX and Binance contracts</div>
+          <div className="flex h-full items-center justify-center text-[11px] text-faint">Price history unavailable</div>
         ) : err ? (
           <div className="flex h-full items-center justify-center text-[11px] text-faint">{err}</div>
         ) : !bars ? (
           <div className="flex h-full items-center justify-center text-[11px] text-faint">Loading history…</div>
         ) : !bars.data.length ? (
-          <div className="flex h-full items-center justify-center text-[11px] text-faint">No trades in the last 14 days</div>
+          <div className="flex h-full items-center justify-center text-[11px] text-faint">{partial ? "No recent Bybit prints available" : "No trades in the last 14 days"}</div>
         ) : (
           <Plot
             xType="time"
-            legend={false}
+            legend
             series={[
               {
                 id: "close",
-                label: `${VENUE_LABEL[histQuote.venue]} close${inverse ? ` (${histQuote.base})` : " ($)"}`,
+                label: partial ? `Bybit · ${bars.cached ? "cached " : ""}hourly closes ($) · partial` : `${VENUE_LABEL[histQuote.venue]} close${inverse ? ` (${histQuote.base})` : " ($)"}`,
                 color: C.terra,
-                type: "area",
+                type: partial ? "scatter" : "area",
                 data: bars.data.map((c) => ({ x: c.time, y: c.close })),
               },
             ]}
