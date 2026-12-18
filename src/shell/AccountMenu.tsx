@@ -12,10 +12,14 @@ import {
   Pencil,
   RefreshCw,
   Save,
+  Settings,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import { useEntitlements } from "@/core/entitlements";
 import { registerCommand } from "@/core/commands";
+import { openSettings } from "@/core/settingsDialog";
+import { Avatar, useDisplayName } from "./Avatar";
 import { authClient, returnedFromKinde, signOut } from "@/auth/client";
 import { onSessionUser, resolveOffer, useSyncOffer } from "@/auth/workspaceSync";
 import {
@@ -128,20 +132,6 @@ function useAccountCommands(signedIn: boolean) {
   }, [list, signedIn]);
 }
 
-function Avatar({ name, image, size = 24 }: { name?: string; image?: string | null; size?: number }) {
-  if (image)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={image} alt="" width={size} height={size} className="rounded-full" referrerPolicy="no-referrer" />;
-  return (
-    <div
-      style={{ width: size, height: size }}
-      className="flex items-center justify-center rounded-full bg-terra-soft text-[11px] font-semibold text-terra"
-    >
-      {name?.trim()?.[0]?.toUpperCase() ?? "U"}
-    </div>
-  );
-}
-
 function SyncOfferToast() {
   const offer = useSyncOffer((s) => s.offer);
   if (!offer) return null;
@@ -176,6 +166,7 @@ function SyncOfferToast() {
 export function AccountMenu() {
   const pending = useSessionSync();
   const { signedIn, user, openPrompt } = useEntitlements();
+  const name = useDisplayName();
   const list = useWorkspaces((s) => s.list);
   const activeId = useWorkspaces((s) => s.activeId);
   const syncStatus = useSyncOffer((s) => s.status);
@@ -226,8 +217,8 @@ export function AccountMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <Avatar name={user?.name} image={user?.image} />
-        <span className="max-w-32 truncate">{user?.name}</span>
+        <Avatar />
+        <span className="max-w-32 truncate">{name}</span>
       </button>
       {open && (
         <div
@@ -235,9 +226,9 @@ export function AccountMenu() {
           className="absolute right-0 top-9 z-50 w-72 sheet p-1.5"
         >
           <div className="flex items-center gap-2.5 px-2.5 py-2">
-            <Avatar name={user?.name} image={user?.image} size={32} />
+            <Avatar size={32} />
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-medium text-text">{user?.name}</div>
+              <div className="truncate text-[13px] font-medium text-text">{name}</div>
               <div className="truncate text-[12px] text-faint">{user?.email}</div>
             </div>
           </div>
@@ -289,6 +280,12 @@ export function AccountMenu() {
             </MenuItem>
           )}
           <div className="my-1 h-px bg-line" />
+          <MenuItem icon={<UserRound size={14} className="text-muted" />} onClick={() => (close(), openSettings("profile"))}>
+            Profile
+          </MenuItem>
+          <MenuItem icon={<Settings size={14} className="text-muted" />} onClick={() => (close(), openSettings("chart"))}>
+            Settings
+          </MenuItem>
           <MenuItem
             icon={signingOut ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} className="text-muted" />}
             onClick={async () => {
