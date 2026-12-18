@@ -85,13 +85,15 @@ export const prefsApi = {
       throw e;
     }
   },
-  list: (opts: { prefix?: string; keys?: string[] } = {}) => {
+  list: (opts: { prefix?: string; keys?: string[] } = {}, init?: RequestInit) => {
     const q = new URLSearchParams();
     if (opts.prefix) q.set("prefix", opts.prefix);
     if (opts.keys) q.set("keys", opts.keys.join(","));
     return call<{ prefs: Record<string, { value: unknown; updatedAt: number }> }>(
       "GET",
       `/api/user/prefs${q.size ? `?${q}` : ""}`,
+      undefined,
+      init,
     ).then((d) => d.prefs);
   },
   put: <T>(key: string, value: T, init?: RequestInit) =>
@@ -101,5 +103,6 @@ export const prefsApi = {
       { value },
       init,
     ),
-  remove: (key: string) => call<{ ok: boolean }>("DELETE", `/api/user/prefs/${encodeURIComponent(key)}`),
+  remove: (key: string, init?: RequestInit) =>
+    call<{ ok: boolean }>("DELETE", `/api/user/prefs/${encodeURIComponent(key)}`, undefined, init),
 };
