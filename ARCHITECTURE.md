@@ -51,6 +51,25 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
 - **Gating**: call `gate("extra-indicator" | "grid-layout" | ...)` before a gated
   action. No-login users can see all data and charts, open up to
   `ANON_LIMITS.panels` windows and add `ANON_LIMITS.indicatorsPerChart` indicator.
+- **Auth / session**: Better Auth at `/api/auth/*` (`src/auth/server.ts`), cookie
+  sessions, tables auto-migrated on first request. Client code reads the user
+  from `useEntitlements` (`signedIn`, `user`); `src/shell/AccountMenu.tsx` keeps
+  it in sync. Server routes get the user with `requireUser(req)` from
+  `src/auth/session.ts` (401 when signed out, 403 on cross-origin writes).
+- **Per-user prefs** (`/api/user/prefs`, signed-in only) — a generic JSON
+  key/value store for drawings sync, alerts, strategies, settings. Keys match
+  `^[A-Za-z0-9][A-Za-z0-9:._-]{0,127}$`; namespace them by stream, e.g.
+  `drawings:binance:perp:BTCUSDT`, `alerts`, `options:strategies`. Values ≤ 512 KB,
+  ≤ 500 keys per user. Client: `prefsApi` from `src/auth/client.ts`.
+  - `GET /api/user/prefs[?prefix=drawings:|?keys=a,b]` → `{ prefs: { [key]: { value, updatedAt } } }`
+  - `GET /api/user/prefs/:key` → `{ key, value, updatedAt }` or 404
+  - `PUT /api/user/prefs/:key` body `{ value }` → upsert, returns `{ key, value, updatedAt }`
+  - `DELETE /api/user/prefs/:key` → `{ ok }`
+  - Reserved: `workspace.current` (the auto-synced layout, owned by auth).
+- **Saved workspaces** (`gate("save-layout")`): `GET/POST /api/workspaces`,
+  `GET/PUT/DELETE /api/workspaces/:id`. A workspace is
+  `{ id, name, layout: dockview api.toJSON(), links: { channels, optionsUnderlying } }`.
+  Client helpers in `src/auth/workspaces.ts` (`openWorkspacesDialog`, `saveWorkspaceAs`, `openWorkspace` …).
 - **Backfill is mandatory**: every time-series a panel shows must load history
   from a `/api/backfill/*` route first, then append live data. Routes return
   `BackfillResponse<T>` (`data` oldest→newest, `hasMore` for paging back) and
@@ -75,7 +94,7 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
 | core (master) | `src/core`, `src/shell`, `app/layout.tsx`, `app/globals.css`, merges |
 | charting | `src/panels/chart/**`, `src/charting/**` (drawing toolbar, indicator library, custom crypto indicators), `app/api/backfill/{oi,funding,...}` |
 | options | `src/panels/options-*/**`, `src/options/**` (math, normalisers), `src/server/options/**`, `app/api/options/**` |
-| auth | `src/auth/**`, `app/api/auth/**`, `proxy.ts`, `app/(auth)/**`, `src/shell/SignInDialog.tsx`, saved workspaces API |
+| auth | `src/auth/**`, `app/api/auth/**`, `app/api/workspaces/**`, `app/api/user/**`, `proxy.ts`, `app/(auth)/**`, `src/shell/SignInDialog.tsx`, `src/shell/AccountMenu.tsx` |
 | markets | `src/panels/{market-watch,funding,basis,...}/**`, `src/server/venues/**`, `src/data/live/**`, `app/api/markets/**` |
 
 Shared files you may touch with small, additive edits only: `src/panels/index.ts`
