@@ -9,15 +9,19 @@ import { canStream, subscribeTopic } from "./hub";
  * venue subscription. Returns an unsubscribe function. Signature unchanged
  * from the per-chart version so the chart keeps working.
  *
+ * `onGap` fires when bars may have been missed (reconnect, or a tab hidden for
+ * longer than the polled window); the caller refills them.
+ *
  * For non-native periods, refresh the full in-progress server rollup. Starting
  * a new minute accumulator mid-bar would erase earlier highs, lows and volume.
  */
-export function subscribeKlines(inst: Instrument, res: Resolution, onBar: (c: Candle) => void): () => void {
-  if (canStream(inst, "kline", res)) return subscribeTopic(inst, "kline", (e) => e.kline && onBar(e.kline), res);
+export function subscribeKlines(inst: Instrument, res: Resolution, onBar: (c: Candle) => void, onGap?: () => void): () => void {
+  if (canStream(inst, "kline", res)) return subscribeTopic(inst, "kline", (e) => (e.gap ? onGap?.() : e.kline && onBar(e.kline)), res);
 
   const query = new URLSearchParams({ instrument: inst.id, res, limit: "2" });
   const controller = new AbortController();
   let pending = false;
+  let seen = 0;
   const refresh = async () => {
     if (pending || document.hidden) return;
     pending = true;
@@ -26,7 +30,11 @@ export function subscribeKlines(inst: Instrument, res: Resolution, onBar: (c: Ca
       if (!response.ok) return;
       const result: BackfillResponse<Candle> = await response.json();
       const last = result.data.at(-1);
-      if (last && !controller.signal.aborted) onBar(last);
+      if (!last || controller.signal.aborted) return;
+      const missed = seen > 0 && result.data[0].time > seen;
+      seen = last.time;
+      if (missed) onGap?.();
+      onBar(last);
     } catch {
       // Retain the last complete update during a network outage.
     } finally {
