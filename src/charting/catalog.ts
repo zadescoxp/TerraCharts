@@ -78,6 +78,7 @@ export const INDICATORS: IndicatorDef[] = [
   { name: "AVP", title: "Average Price", category: "Volume", pane: "main", description: "Cumulative turnover / volume." },
 
   // ---------- Crypto derivatives (backfilled) ----------
+  { name: "LIQ", title: "Liquidations", category: "Crypto derivatives", pane: "sub", description: "USD notional. Liquidated longs below zero, shorts above. Gate stats (5m+), recent OKX linear orders, recorded Bybit and sampled Binance streams. Gaps are unknown.", derivs: true, keywords: ["forced orders", "liquidations"] },
   { name: "OI", title: "Open Interest", category: "Crypto derivatives", pane: "sub", description: "Open interest history from the venue (Binance: last 30 days).", derivs: true, keywords: ["oi", "interest"] },
   { name: "FUNDING", title: "Funding Rate", category: "Crypto derivatives", pane: "sub", description: "Realised funding rate per interval, in %.", derivs: true, keywords: ["funding"] },
   { name: "PFUNDING", title: "Predicted Funding", category: "Crypto derivatives", pane: "sub", description: "Funding implied by the premium index over the running 8h window (Binance, Bybit).", inputs: [L("Interval hours", 8, 1, 8), L("Interest % / interval", 0.01, 0, 0.1, 0.001)], derivs: true, keywords: ["premium", "funding"] },
