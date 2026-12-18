@@ -6,7 +6,7 @@ dealer positioning, in resizable tabbed windows with ⌘K search.
 
 ```bash
 npm install
-npm run dev   # http://localhost:3300
+npm run dev   # http://localhost:3300, the terminal is at /terminal
 ```
 
 It runs without any keys. Copy `.env.example` to `.env.local` to set up sign-in.
