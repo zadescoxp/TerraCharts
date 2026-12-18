@@ -11,6 +11,9 @@ const BAR: Record<Resolution, string> = {
   "1h": "1H", "2h": "2H", "4h": "4H", "6h": "6Hutc", "12h": "12Hutc", "1d": "1Dutc", "1w": "1Wutc",
 };
 
+/** OKX `instCategory` → asset class (1 is crypto). */
+const OKX_CLASS: Record<string, Instrument["assetClass"]> = { "3": "us-stock", "4": "commodity", "5": "fx" };
+
 export const okx: VenueConnector = {
   maxKlines: 100,
 
@@ -31,7 +34,7 @@ export const okx: VenueConnector = {
           venueSymbol: s.instId,
           base,
           quote: linear ? s.settleCcy : quote,
-          assetClass: assetClassOf(base),
+          assetClass: OKX_CLASS[s.instCategory] ?? assetClassOf(base),
           linear,
           expiry: kind === "future" ? Number(s.expTime) : undefined,
           tickSize: tick,
