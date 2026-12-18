@@ -64,7 +64,7 @@ export function DrawingToolbar({
               <ChevronRight size={9} />
             </button>
             <Popover open={flyout?.id === g.id} anchor={flyout?.rect} onClose={() => setFlyout(null)} className="w-56">
-              <div className="px-2 pb-1 pt-1.5 text-[10px] font-medium uppercase tracking-wider text-faint">{g.label}</div>
+              <div className="px-2 pb-1 pt-1.5 text-[11px] font-medium text-faint">{g.label}</div>
               {g.tools.map((t) => (
                 <button
                   key={t.id}
