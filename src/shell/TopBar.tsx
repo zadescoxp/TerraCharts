@@ -1,24 +1,17 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, LayoutGrid, Plus, Search, Lock, Settings } from "lucide-react";
-import { listPanels, type PanelCategory } from "@/core/panels";
-import { openPanel, useWorkspace } from "@/core/workspace";
-import { GATES_ENABLED, GUEST_PANELS, gate, useEntitlements } from "@/core/entitlements";
+import { ChevronDown, LayoutGrid, Plus, Search, Settings } from "lucide-react";
+import { usePhone } from "@/core/phone";
+import { useWorkspace } from "@/core/workspace";
+import { GATES_ENABLED, gate, useEntitlements } from "@/core/entitlements";
 import { usePalette } from "./palette";
 import { GRID_PRESETS, applyGridPreset, applyDefaultLayout } from "./layouts";
-import { Logo } from "./Logo";
+import { Logo, LogoMark } from "./Logo";
+import { Item, WindowList } from "./WindowList";
 import { AccountMenu } from "./AccountMenu";
 import { AlertsMenu } from "@/alerts/ui";
 import { openSettings } from "@/core/settingsDialog";
-
-const CATEGORY_LABEL: Record<PanelCategory, string> = {
-  charts: "Charts",
-  futures: "Futures & perps",
-  options: "Options",
-  market: "Market",
-  tools: "Tools",
-};
 
 function Menu({
   label,
@@ -56,24 +49,35 @@ function Menu({
   );
 }
 
-function Item({ onClick, children, locked, label }: { onClick: () => void; children: React.ReactNode; locked?: boolean; label?: string }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      className="flex w-full break-inside-avoid items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-text hover:bg-white/6"
-    >
-      {children}
-      {locked && <Lock size={12} className="ml-auto shrink-0 text-faint" />}
-    </button>
-  );
-}
-
 export function TopBar() {
   const show = usePalette((s) => s.show);
   const signedIn = useEntitlements((s) => s.signedIn) || !GATES_ENABLED;
-  const panels = listPanels();
-  const cats = [...new Set(panels.map((p) => p.category))];
+  const phone = usePhone();
+
+  const settings = (
+    <button
+      onClick={() => openSettings("chart")}
+      aria-label="Settings"
+      title="Settings"
+      className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white/5 hover:text-text phone:mr-0 phone:size-10"
+    >
+      <Settings size={16} className="phone:size-5" />
+    </button>
+  );
+
+  if (phone)
+    return (
+      <header className="flex h-13 shrink-0 items-center gap-0.5 pl-2 pr-2.5">
+        <LogoMark size={34} className="shrink-0" />
+        <button onClick={show} className="ml-2 mr-auto flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl bg-raised px-3 text-[14px] text-muted">
+          <Search size={16} className="shrink-0" />
+          <span className="truncate">Search markets</span>
+        </button>
+        <AlertsMenu />
+        {settings}
+        <AccountMenu />
+      </header>
+    );
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 px-3">
@@ -83,30 +87,7 @@ export function TopBar() {
       <Menu label="Window" icon={<Plus size={14} />}>
         {(close) => (
           <div className="w-[min(640px,calc(100vw-2rem))] gap-x-2 sm:columns-2">
-          {cats.map((c) => (
-            <div key={c} className="pb-2">
-              <div className="break-after-avoid px-2.5 pb-1 pt-2 text-[12px] text-faint">{CATEGORY_LABEL[c]}</div>
-              {panels
-                .filter((p) => p.category === c)
-                .map((p) => (
-                  <Item
-                    key={p.id}
-                    label={p.title}
-                    locked={!signedIn && !GUEST_PANELS.includes(p.id)}
-                    onClick={() => {
-                      openPanel(p.id);
-                      close();
-                    }}
-                  >
-                    <p.icon size={16} className="shrink-0 text-terra" />
-                    <span className="min-w-0">
-                      <span className="block font-medium">{p.title}</span>
-                      {p.description && <span className="line-clamp-2 text-[12px] leading-snug text-muted">{p.description}</span>}
-                    </span>
-                  </Item>
-                ))}
-            </div>
-          ))}
+            <WindowList onPick={close} />
           </div>
         )}
       </Menu>
@@ -154,14 +135,7 @@ export function TopBar() {
       </button>
 
       <AlertsMenu />
-      <button
-        onClick={() => openSettings("chart")}
-        aria-label="Settings"
-        title="Settings"
-        className="mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-white/5 hover:text-text"
-      >
-        <Settings size={16} />
-      </button>
+      {settings}
       <AccountMenu />
     </header>
   );
