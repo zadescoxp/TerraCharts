@@ -118,6 +118,30 @@ function base(name: string, totalStep: number, createPointFigures: OverlayTempla
   });
 }
 
+// ---------- alert levels (not a drawing: placed by ChartPanel) ----------
+
+registerOverlay<string>({
+  name: "alertLevel",
+  totalStep: 2,
+  needDefaultPointFigure: false,
+  needDefaultXAxisFigure: false,
+  needDefaultYAxisFigure: false,
+  createPointFigures: ({ coordinates: [p], bounding }) =>
+    p && [{
+      type: "line", ignoreEvent: true,
+      attrs: { coordinates: [{ x: 0, y: p.y }, { x: bounding.width, y: p.y }] },
+      styles: { color: withAlpha(COLORS.amber, 0.65), size: 1, style: "dashed", dashedValue: [2, 4] },
+    }],
+  createYAxisFigures: ({ coordinates: [p], bounding, overlay, yAxis }) => {
+    const left = yAxis?.isFromZero?.() ?? false;
+    return p && [{
+      type: "text", ignoreEvent: true,
+      attrs: { x: left ? 0 : bounding.width, y: p.y, text: overlay.extendData, align: left ? "left" : "right", baseline: "middle" },
+      styles: { ...labelStyle("#000", COLORS.amber) },
+    }];
+  },
+});
+
 // ---------- shapes ----------
 
 base("rectangle", 3, ({ coordinates, overlay }) => {
