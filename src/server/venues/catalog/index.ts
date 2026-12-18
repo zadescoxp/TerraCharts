@@ -1,4 +1,5 @@
 import type { AssetClass, Instrument, Venue } from "@/core/types";
+import LOGOS from "./logos.json";
 import { COIN_LOGO_FILES, COIN_NAMES, STOCK_LISTINGS, STOCK_LOGO_FILES, type StockListing } from "./listings";
 
 /**
@@ -61,7 +62,7 @@ const ALIASES: Record<string, string[]> = {
 
 /** Strip multiplier prefixes: 1000PEPE, 1000000MOG, kPEPE (Hyperliquid), 1MBABYDOGE. */
 export function normaliseBase(base: string): { base: string; multiplier: number } {
-  let m = /^(10+)([A-Z].*)$/.exec(base);
+  let m = /^(1000+)([A-Z].*)$/.exec(base); // not 10Y, the Treasury yield
   if (m) return { base: m[2], multiplier: Number(m[1]) };
   m = /^k([A-Z]{2,})$/.exec(base);
   if (m) return { base: m[1], multiplier: 1000 };
@@ -97,6 +98,13 @@ export function expiryLabel(ms: number) {
   return `${String(d.getUTCDate()).padStart(2, "0")}${MONTHS[d.getUTCMonth()]}${String(d.getUTCFullYear()).slice(2)}`;
 }
 
+/** Pictures collected by scripts/fetch-logos.mjs, keyed by kind and ticker. */
+function assetLogo(cls: AssetClass, base: string): string | undefined {
+  const kind = cls === "crypto" ? "coin" : cls === "us-stock" ? "stock" : "other";
+  const file = (LOGOS as Record<string, string>)[`${kind}:${base}`];
+  return file && (file.startsWith("/") ? file : `/logos/assets/${file}`);
+}
+
 /** Fill in assetClass, base, name, logo, aliases and a consistent label. Mutates and returns `inst`. */
 export function enrich(inst: Instrument, hint?: ClassHint): Instrument {
   const listing = BY_VENUE_SYMBOL.get(`${inst.venue}|${inst.venueSymbol}`);
@@ -117,6 +125,8 @@ export function enrich(inst: Instrument, hint?: ClassHint): Instrument {
     else cls = "crypto";
   }
   inst.assetClass = cls;
+  // Venues add "STOCK" when a coin already has the ticker (Bybit AMDSTOCK). The class says it already.
+  if (cls === "us-stock") inst.base = inst.base.replace(/(?<=.)STOCK$/, "");
 
   const stock = cls === "us-stock" ? (listing ?? BY_TICKER.get(inst.base)) : undefined;
   inst.name =
@@ -128,7 +138,8 @@ export function enrich(inst: Instrument, hint?: ClassHint): Instrument {
   inst.logo =
     (cls === "us-stock" ? STOCK_LOGO_FILES[inst.base] : undefined) ??
     (cls === "crypto" ? COIN_LOGO_FILES[inst.base] : undefined) ??
-    (inst.base === "PAXG" || inst.base === "XAUT" ? COIN_LOGO_FILES[inst.base] : undefined);
+    (inst.base === "PAXG" || inst.base === "XAUT" ? COIN_LOGO_FILES[inst.base] : undefined) ??
+    assetLogo(cls, inst.base);
 
   const aliases = new Set<string>();
   if (inst.name) for (const w of [inst.name, ...inst.name.split(/\s+/)]) if (w.length > 2) aliases.add(w.toLowerCase());
