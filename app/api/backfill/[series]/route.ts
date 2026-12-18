@@ -23,12 +23,20 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ series: str
   const q = req.nextUrl.searchParams;
   const instrument = q.get("instrument");
   const res = (q.get("res") ?? "1h") as Resolution;
-  if (!instrument || !(res in RESOLUTION_MS)) {
+  if (!instrument || !Object.hasOwn(RESOLUTION_MS, res)) {
     return NextResponse.json({ error: "instrument and a valid res are required" }, { status: 400 });
   }
   const end = Number(q.get("end") ?? Date.now() + RESOLUTION_MS[res]);
   const start = q.has("start") ? Number(q.get("start")) : undefined;
-  const limit = q.has("limit") ? Math.min(5000, Math.max(10, Number(q.get("limit")))) : undefined;
+  const requested = Number(q.get("limit") ?? 500);
+  if (
+    !Number.isSafeInteger(end) || end <= 0 ||
+    !Number.isSafeInteger(requested) || requested <= 0 ||
+    (start != null && (!Number.isSafeInteger(start) || start < 0 || start >= end))
+  ) {
+    return NextResponse.json({ error: "invalid history window or limit" }, { status: 400 });
+  }
+  const limit = Math.min(5000, requested);
   try {
     const body = await backfillSeries({ kind: series as SeriesKind, instrumentId: instrument, res, end, start, limit });
     return NextResponse.json(body, {
