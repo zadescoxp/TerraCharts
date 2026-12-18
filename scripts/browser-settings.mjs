@@ -17,7 +17,7 @@ try {
 
   // ---- opening screen
   let t = Date.now();
-  await page.goto(URL_, { waitUntil: "commit" });
+  await page.goto(`${URL_}/terminal`, { waitUntil: "commit" });
   await splash.waitFor();
   await page.waitForFunction(() => localStorage.getItem("terra.visited"));
   await page.mouse.click(700, 450);
@@ -27,7 +27,7 @@ try {
   const first = Date.now() - t;
   assert(first > 1_400, `first opening was cut short (${first} ms)`);
   const again = await context.newPage();
-  await again.goto(URL_, { waitUntil: "commit" });
+  await again.goto(`${URL_}/terminal`, { waitUntil: "commit" });
   await again.getByRole("button", { name: "Window", exact: true }).waitFor();
   await again.getByRole("status", { name: "Loading TerraCharts" }).waitFor({ state: "detached", timeout: 1_500 });
   await again.close();
