@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { INTRO_ALWAYS_KEY } from "./introKey";
 import { useWorkspace } from "@/core/workspace";
 import { FOLDS, FRONTS, RIDGE, TIP, WORD } from "./brand";
-import { MarkPieces } from "./Logo";
+import { MarkGlow, MarkPieces } from "./Logo";
 
 /**
  * Opening reveal. It is in the page's first HTML and runs on CSS alone, while
@@ -77,6 +77,7 @@ export function Splash() {
       <svg viewBox="-14 -24 364 148" className="splash-art" aria-hidden>
         <path d={FOLDS.join("") + FRONTS.join("")} pathLength={1} className="splash-wire" />
         <g className="splash-jolt">
+          <MarkGlow className="splash-glow" delay={(i) => 1290 + i * 55} />
           <MarkPieces name="splash" step={130} start={140} />
         </g>
 
