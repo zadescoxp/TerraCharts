@@ -6,6 +6,8 @@ import { createAuthClient } from "better-auth/react";
 export const authClient = createAuthClient({ basePath: "/api/auth" });
 
 export interface OAuthProviders {
+  /** Hosted Kinde sign-in replaces the local email form. */
+  kinde: boolean;
   github: boolean;
   google: boolean;
 }
@@ -13,9 +15,42 @@ export interface OAuthProviders {
 let providers: Promise<OAuthProviders> | null = null;
 export function loadProviders(): Promise<OAuthProviders> {
   providers ??= fetch("/api/auth/providers")
-    .then((r) => (r.ok ? r.json() : { github: false, google: false }))
-    .catch(() => ({ github: false, google: false }));
+    .then((r) => {
+      if (!r.ok) throw new Error("Sign-in is unavailable");
+      return r.json();
+    })
+    .catch((e) => {
+      providers = null; // ask again next time
+      throw e;
+    });
   return providers;
+}
+
+const STARTED = "terra.signin.started";
+
+/** Leave for Kinde's sign-in or sign-up page. It returns to the terminal. */
+export function startKinde(flow: "login" | "register") {
+  try {
+    sessionStorage.setItem(STARTED, "1");
+  } catch {}
+  window.location.assign(`/api/auth/${flow}`);
+}
+
+/** True once, on the first load after coming back from Kinde. */
+export function returnedFromKinde(): boolean {
+  try {
+    const started = sessionStorage.getItem(STARTED) === "1";
+    sessionStorage.removeItem(STARTED);
+    return started;
+  } catch {
+    return false;
+  }
+}
+
+export async function signOut() {
+  const { kinde } = await loadProviders();
+  if (kinde) window.location.assign("/api/auth/logout");
+  else await authClient.signOut();
 }
 
 // ---- typed REST helpers for /api/workspaces and /api/user/prefs ----------
