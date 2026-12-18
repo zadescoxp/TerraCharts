@@ -56,7 +56,7 @@ export default function ScreenerPanel({ params, updateParams }: PanelProps<Scree
   const cls = params.assetClass ?? "all";
   const kind = params.kind ?? "perp";
   const minVol = params.minVol ?? 0;
-  const sort = params.sort ?? { key: "vol" as SortKey, dir: -1 as const };
+  const sort = useMemo(() => params.sort ?? { key: "vol" as SortKey, dir: -1 as const }, [params.sort]);
   const fMode = params.fundingMode ?? "8h";
   const [q, setQ] = useState(params.q ?? "");
 
