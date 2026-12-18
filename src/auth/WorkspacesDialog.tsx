@@ -127,7 +127,7 @@ function WorkspacesBody({ dialog }: { dialog: WorkspacesDialogMode }) {
               <button
                 type="submit"
                 disabled={!name.trim() || !!busy}
-                className="flex h-9 items-center gap-1.5 rounded-lg bg-accent-gradient px-3.5 text-[13px] font-semibold text-white disabled:opacity-50"
+                className="flex h-9 items-center gap-1.5 rounded-lg btn-primary px-3.5 text-[13px] font-semibold text-white disabled:opacity-50"
               >
                 {busy === "save" ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                 Save new
