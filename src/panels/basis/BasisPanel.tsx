@@ -158,7 +158,7 @@ export default function BasisPanel({ params, updateParams }: PanelProps<BasisPar
             </div>
           </div>
           <div className="min-h-0 flex-1 px-1">
-            <SeriesChart series={series} format={(v) => fmtPct(v, 1, false)} emptyText={hist.loading ? "Backfilling basis…" : hist.error ?? "No basis history"} />
+            <SeriesChart series={series} format={(v) => fmtPct(v, 1, false)} loading={hist.loading} emptyText={hist.error ?? "No basis history"} />
           </div>
         </div>
 
