@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { ChevronDown, LayoutGrid, Plus, Search, Lock } from "lucide-react";
 import { listPanels, type PanelCategory } from "@/core/panels";
 import { openPanel, useWorkspace } from "@/core/workspace";
-import { gate, useEntitlements } from "@/core/entitlements";
+import { GATES_ENABLED, gate, useEntitlements } from "@/core/entitlements";
 import { usePalette } from "./palette";
 import { GRID_PRESETS, applyGridPreset, applyDefaultLayout } from "./layouts";
 import { Logo } from "./Logo";
@@ -68,7 +68,7 @@ function Item({ onClick, children, locked }: { onClick: () => void; children: Re
 
 export function TopBar() {
   const show = usePalette((s) => s.show);
-  const signedIn = useEntitlements((s) => s.signedIn);
+  const signedIn = useEntitlements((s) => s.signedIn) || !GATES_ENABLED;
   const panels = listPanels();
   const cats = [...new Set(panels.map((p) => p.category))];
 
