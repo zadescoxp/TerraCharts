@@ -154,8 +154,9 @@ export class DrawingManager {
       onDeselected: (e) => {
         if (this.state.selectedId === e.overlay.id) this.set({ selectedId: null });
       },
+      // fires before the overlay leaves the store, so snapshot afterwards
       onRemoved: () => {
-        if (!this.restoring) this.commit();
+        if (!this.restoring) queueMicrotask(() => this.commit());
       },
       onRightClick: (e) => {
         (e as OverlayEvent<DrawingExtend> & { preventDefault?: () => void }).preventDefault?.();
@@ -307,8 +308,11 @@ export class DrawingManager {
   removeSelected = () => {
     const id = this.state.selectedId;
     if (!id) return false;
+    this.restoring = true;
     this.chart.removeOverlay({ id });
+    this.restoring = false;
     this.set({ selectedId: null, editTextId: null });
+    this.commit();
     return true;
   };
 
