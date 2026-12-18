@@ -42,7 +42,7 @@ function topByClass(all: Instrument[], ticks: Record<string, MarketTicker>, cls:
 export default function MarketWatchPanel({ params, updateParams }: PanelProps<MarketWatchParams>) {
   const channel = params.channel ?? "terra";
   const tab = params.tab ?? "watchlist";
-  const sort = params.sort ?? { key: tab === "watchlist" ? ("name" as SortKey) : "vol", dir: -1 as const };
+  const sort = useMemo(() => params.sort ?? { key: tab === "watchlist" ? ("name" as SortKey) : "vol", dir: -1 as const }, [params.sort, tab]);
 
   useTickerSnapshot();
   const instruments = useWorkspace((s) => s.instruments);
