@@ -1,34 +1,31 @@
-import { MARK, WORD, WORD_WIDTH } from "./brand";
-
-/** Slanted slices of the mark: [top, height, side it slides in from]. */
-export const SLICES = [[-4, 21, 1], [17, 12, -1], [29, 17, 1], [46, 12, -1], [58, 20, 1], [78, 26, -1]] as const;
+import { FOLD_COLOR, FOLDS, FRONT_COLOR, FRONTS, WORD, WORD_HEIGHT, WORD_WIDTH } from "./brand";
 
 export function LogoMark({ size = 20, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="-2 -2 104 104" className={className} aria-hidden>
-      <MarkGradient id="tc-logo" />
-      <path d={MARK} fill="url(#tc-logo)" stroke="url(#tc-logo)" strokeWidth="2.6" strokeLinejoin="round" />
+    <svg width={size} height={size} viewBox="-3 -3 106 106" strokeWidth="1.2" strokeLinejoin="round" className={className} aria-hidden>
+      <path d={FOLDS.join("")} fill={FOLD_COLOR} stroke={FOLD_COLOR} />
+      <path d={FRONTS.join("")} fill={FRONT_COLOR} stroke={FRONT_COLOR} />
     </svg>
   );
 }
 
-export function MarkGradient({ id }: { id: string }) {
+/** The mark in six moving pieces, for the reveal and the loader. `name` picks their CSS. */
+export function MarkPieces({ name, step, start = 0 }: { name: "splash" | "logo-loader"; step: number; start?: number }) {
+  const at = (i: number) => ({ animationDelay: `${start + i * step}ms`, "--from": i % 2 ? "-70px" : "70px" }) as React.CSSProperties;
   return (
-    <defs>
-      <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="30" y1="98" x2="95" y2="4">
-        <stop stopColor="#1a6dff" />
-        <stop offset="1" stopColor="#8fc0ff" />
-      </linearGradient>
-    </defs>
+    <g strokeWidth="1.2" strokeLinejoin="round">
+      {FOLDS.map((d, i) => <path key={i} d={d} className={`${name}-fold`} style={at(i)} />)}
+      {FRONTS.map((d, i) => <path key={i} d={d} className={`${name}-front`} style={at(i)} />)}
+    </g>
   );
 }
 
 export function Logo() {
   return (
     <div role="img" aria-label="TerraCharts" className="flex shrink-0 select-none items-center gap-2 pl-1">
-      <LogoMark size={22} />
-      <svg height={13} viewBox={`0 -6 ${WORD_WIDTH} 110`} fill="currentColor" aria-hidden>
-        {WORD.map((d, i) => <path key={i} d={d} />)}
+      <LogoMark size={30} />
+      <svg height={27} viewBox={`0 -6 ${WORD_WIDTH} ${WORD_HEIGHT + 10}`} fill="currentColor" aria-hidden>
+        {WORD.map(([d], i) => <path key={i} d={d} />)}
       </svg>
     </div>
   );
