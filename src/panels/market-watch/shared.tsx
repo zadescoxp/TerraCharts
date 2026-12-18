@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useEntitlements } from "@/core/entitlements";
+import { prefsApi } from "@/auth/client";
 import type { BackfillResponse, SeriesPoint, Venue } from "@/core/types";
 
 /** Shared helpers for the markets panels (market watch, screener, funding, basis, OI). */
@@ -94,51 +96,45 @@ const DEFAULT_FAVS = [
 ];
 const favListeners = new Set<() => void>();
 
+const PREF = "markets.watchlist";
+const account = () => useEntitlements.getState().user?.id;
+const storageKey = (id?: string) => id ? `${FAV_KEY}:${id}` : FAV_KEY;
+const session = (id: string) => ({ headers: { "X-Terra-User": id } });
+const valid = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+
 export function getFavs(): string[] {
   if (typeof window === "undefined") return DEFAULT_FAVS;
   try {
-    const v = localStorage.getItem(FAV_KEY);
-    return v ? (JSON.parse(v) as string[]) : DEFAULT_FAVS;
+    const value = JSON.parse(localStorage.getItem(storageKey(account())) ?? "null");
+    return valid(value) ? value : DEFAULT_FAVS;
   } catch {
     return DEFAULT_FAVS;
   }
 }
 
 function setLocalFavs(ids: string[]) {
-  localStorage.setItem(FAV_KEY, JSON.stringify(ids));
+  localStorage.setItem(storageKey(account()), JSON.stringify(ids));
   favListeners.forEach((l) => l());
 }
 
+// Serialize edits so a slower response cannot overwrite a more recent list.
+let writes = Promise.resolve();
+let revision = 0;
 export function setFavs(ids: string[]) {
+  revision++;
   setLocalFavs(ids);
-  pushFavs(ids);
+  const id = account();
+  if (!id) return;
+  writes = writes.then(async () => {
+    if (id === account()) await prefsApi.put(PREF, ids, session(id));
+  }).catch(() => {});
 }
 
-/*
- * Account sync: signed-in users keep the watchlist in /api/user/prefs/watchlist.
- * localStorage stays the source for anonymous users; any non-OK answer
- * (401 signed out, 404 not set or route missing) leaves it untouched.
- */
-const PREF_URL = "/api/user/prefs/markets.watchlist";
-let pushTimer: ReturnType<typeof setTimeout> | undefined;
-function pushFavs(ids: string[]) {
-  clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => {
-    fetch(PREF_URL, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value: ids }) }).catch(() => {});
-  }, 800);
-}
-
-let pulled = false;
-function pullFavs() {
-  if (pulled) return;
-  pulled = true;
-  fetch(PREF_URL)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((p: { value?: unknown } | null) => {
-      const v = p?.value;
-      if (Array.isArray(v) && v.every((x) => typeof x === "string")) setLocalFavs(v as string[]);
-    })
-    .catch(() => {});
+async function pullFavs(id: string) {
+  const before = revision;
+  await writes;
+  const pref = await prefsApi.get<string[]>(PREF, session(id)).catch(() => null);
+  if (account() === id && revision === before && valid(pref?.value)) setLocalFavs(pref.value);
 }
 
 export function toggleFav(id: string) {
@@ -147,18 +143,19 @@ export function toggleFav(id: string) {
 }
 
 export function useFavs() {
+  const userId = useEntitlements((s) => s.user?.id);
   const [favs, set] = useState<string[]>(DEFAULT_FAVS);
   useEffect(() => {
     const l = () => set(getFavs());
     l();
-    pullFavs();
+    if (userId) void pullFavs(userId);
     favListeners.add(l);
     window.addEventListener("storage", l);
     return () => {
       favListeners.delete(l);
       window.removeEventListener("storage", l);
     };
-  }, []);
+  }, [userId]);
   return favs;
 }
 
