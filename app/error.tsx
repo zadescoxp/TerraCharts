@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { LAYOUT_KEY } from "@/shell/layoutKey";
+import { layoutKey } from "@/shell/layoutKey";
 
 /** Last resort for the terminal itself. Windows have their own boundary. */
 export default function TerminalError({ error, retry }: { error: unknown; retry: () => void }) {
@@ -17,7 +17,7 @@ export default function TerminalError({ error, retry }: { error: unknown; retry:
           className={`${button} border border-line-strong hover:bg-raised`}
           onClick={() => {
             try {
-              localStorage.removeItem(LAYOUT_KEY);
+              localStorage.removeItem(layoutKey());
             } catch {}
             window.location.reload();
           }}
