@@ -14,6 +14,8 @@ import { TopBar } from "./TopBar";
 import { StatusBar } from "./StatusBar";
 import { CommandPalette } from "./CommandPalette";
 import { SignInDialog } from "./SignInDialog";
+import { SettingsDialog } from "./SettingsDialog";
+import { Alerts } from "@/alerts/ui";
 import { usePalette } from "./palette";
 import { LAYOUT_KEY } from "./layoutKey";
 import { applyDefaultLayout, applyGridPreset, GRID_PRESETS } from "./layouts";
@@ -139,6 +141,8 @@ export function Terminal() {
       <StatusBar />
       <CommandPalette />
       <SignInDialog />
+      <SettingsDialog />
+      <Alerts />
     </div>
   );
 }
