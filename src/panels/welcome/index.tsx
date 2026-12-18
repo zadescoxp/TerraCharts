@@ -23,6 +23,6 @@ registerPanel({
   title: "Start",
   category: "tools",
   icon: Sparkles,
-  description: "Getting started.",
+  description: "How to search and arrange windows",
   component: Welcome,
 });
