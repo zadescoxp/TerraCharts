@@ -1,6 +1,7 @@
 "use client";
 
 import type { Chart, Overlay, OverlayCreate, OverlayEvent, OverlayMode } from "klinecharts";
+import { prefsApi } from "@/auth/client";
 import { useEntitlements } from "@/core/entitlements";
 import {
   DEFAULT_STYLE, POSITION_OVERLAYS, TEXT_OVERLAYS, fillStyle, labelStyle, lineStyle,
@@ -13,9 +14,8 @@ import { TOOL_BY_ID } from "./tools";
  * Per-chart drawing manager: creates overlays for the active tool, tracks the
  * selection, keeps an undo/redo history and persists drawings per instrument.
  *
- * Local persistence is localStorage (`terra:drawings:v1:<instrumentId>`).
- * Cross-device sync is behind `gate("drawing-sync")`: the auth workstream
- * plugs storage in with `setDrawingSyncAdapter()`.
+ * Anonymous drawings stay on this device. Each signed-in account gets its
+ * own cache, hydrated from preferences when the instrument or user changes.
  */
 export interface SavedDrawing {
   name: string;
@@ -26,15 +26,17 @@ export interface SavedDrawing {
   visible?: boolean;
 }
 
-export interface DrawingSyncAdapter {
-  load(instrumentId: string): Promise<SavedDrawing[] | null>;
-  save(instrumentId: string, drawings: SavedDrawing[]): Promise<void>;
-}
+const writes = new Map<string, Promise<void>>();
+const sessionId = () => useEntitlements.getState().user?.id;
+const requestFor = (user: string) => ({ headers: { "X-Terra-User": user } });
 
-let syncAdapter: DrawingSyncAdapter | null = null;
-/** Auth workstream: provide server storage for signed-in users. */
-export function setDrawingSyncAdapter(a: DrawingSyncAdapter | null) {
-  syncAdapter = a;
+function validDrawings(value: unknown): value is SavedDrawing[] {
+  return Array.isArray(value) && value.every((d: SavedDrawing) =>
+    typeof d?.name === "string" && typeof d.style?.color === "string" &&
+    Number.isFinite(d.style.width) && Number.isFinite(d.style.fill) &&
+    (d.text == null || typeof d.text === "string") &&
+    Array.isArray(d.points) && d.points.every(p => Number.isFinite(p?.timestamp) && Number.isFinite(p?.value))
+  );
 }
 
 export type Magnet = "off" | "weak" | "strong";
@@ -56,7 +58,8 @@ export interface DrawingState {
 }
 
 const GROUP = "terra-drawings";
-const KEY = (id: string) => `terra:drawings:v1:${id}`;
+const KEY = (id: string, user?: string) =>
+  user ? `terra:drawings:account:${user}:${id}` : `terra:drawings:v1:${id}`;
 const STYLE_KEY = "terra:drawings:style";
 const HISTORY_MAX = 100;
 
@@ -92,6 +95,8 @@ function readStyle(): DrawStyle {
 export class DrawingManager {
   private chart: Chart;
   private instrumentId: string | null = null;
+  private user?: string;
+  private revision = 0;
   private history: string[] = [];
   private index = -1;
   private restoring = false;
@@ -189,7 +194,7 @@ export class DrawingManager {
 
   // ---------- history + persistence ----------
   private commit() {
-    if (this.restoring) return;
+    if (this.restoring || !this.instrumentId) return;
     const list = this.serialize();
     const snap = JSON.stringify(list);
     if (this.history[this.index] === snap) return;
@@ -201,37 +206,68 @@ export class DrawingManager {
     this.set({ canUndo: this.index > 0, canRedo: false, count: list.length });
   }
 
-  private persist(list: SavedDrawing[]) {
-    if (!this.instrumentId) return;
+  private cache(key: string, list: SavedDrawing[]) {
     try {
-      if (list.length) localStorage.setItem(KEY(this.instrumentId), JSON.stringify(list));
-      else localStorage.removeItem(KEY(this.instrumentId));
+      if (list.length) localStorage.setItem(key, JSON.stringify(list));
+      else localStorage.removeItem(key);
     } catch {
-      /* storage full / disabled */
+      // Storage full or disabled.
     }
-    if (syncAdapter && useEntitlements.getState().signedIn) void syncAdapter.save(this.instrumentId, list).catch(() => {});
   }
 
-  async load(instrumentId: string) {
-    if (this.instrumentId === instrumentId) return;
-    this.instrumentId = instrumentId;
-    this.cancel();
-    let list: SavedDrawing[] = [];
-    try {
-      list = JSON.parse(localStorage.getItem(KEY(instrumentId)) ?? "[]");
-    } catch {
-      list = [];
-    }
+  private persist(list: SavedDrawing[]) {
+    const { instrumentId, user } = this;
+    if (!instrumentId || user !== sessionId()) return;
+    this.revision++;
+    const key = KEY(instrumentId, user);
+    this.cache(key, list);
+    if (!user) return;
+    // Serialize writes so a slower request cannot undo a later edit.
+    const pending = Promise.resolve(writes.get(key)).then(async () => {
+      if (user === sessionId()) await prefsApi.put(`drawings:${instrumentId}`, list, requestFor(user));
+    }).catch(() => {
+      // Offline or expired session. Keep the account-local copy.
+    }).finally(() => {
+      if (writes.get(key) === pending) writes.delete(key);
+    });
+    writes.set(key, pending);
+  }
+
+  private resetHistory(list: SavedDrawing[]) {
     this.restore(list);
     this.history = [JSON.stringify(list)];
     this.index = 0;
-    this.set({ canUndo: false, canRedo: false });
-    if (syncAdapter && useEntitlements.getState().signedIn) {
-      const remote = await syncAdapter.load(instrumentId).catch(() => null);
-      if (remote && this.instrumentId === instrumentId) {
-        this.restore(remote);
-        this.commit();
-      }
+    this.set({ canUndo: false, canRedo: false, editTextId: null });
+  }
+
+  unload() {
+    this.revision++;
+    this.instrumentId = null;
+  }
+
+  async load(instrumentId: string) {
+    const user = sessionId();
+    if (this.instrumentId === instrumentId && this.user === user) return;
+    const revision = ++this.revision;
+    this.instrumentId = instrumentId;
+    this.user = user;
+    this.cancel();
+    const key = KEY(instrumentId, user);
+    let list: unknown;
+    try {
+      list = JSON.parse(localStorage.getItem(key) ?? "[]");
+    } catch {
+      // Ignore inaccessible or corrupt local data.
+    }
+    this.resetHistory(validDrawings(list) ? list : []);
+    if (!user) return;
+    await writes.get(key);
+    if (revision !== this.revision || sessionId() !== user) return;
+    const pref = await prefsApi.get(`drawings:${instrumentId}`, requestFor(user)).catch(() => null);
+    if (revision !== this.revision || sessionId() !== user || this.state.activeTool || !pref) return;
+    if (validDrawings(pref.value)) {
+      this.resetHistory(pref.value);
+      this.cache(key, pref.value);
     }
   }
 
