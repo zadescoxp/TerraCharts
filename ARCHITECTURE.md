@@ -18,7 +18,7 @@ Run: `npm run dev` → http://localhost:3300 · Typecheck: `npm run typecheck`.
 ## Layout
 
 ```
-app/                      Next routes
+app/                      Next routes: / is the landing page, /terminal the app
   api/instruments         GET all futures+perp instruments
   api/backfill/klines     GET candles (read-through SQLite cache)
   api/...                 more backfill / options / auth routes
@@ -28,6 +28,7 @@ src/core/                 shared contracts — change with care
   commands.ts             ⌘K command registry (registerCommand)
   workspace.ts            dockview api, link channels, openPanel()
   entitlements.ts         gate(feature) + sign-in prompt state, ANON_LIMITS
+src/landing/              landing page: heat field, live windows, scroll motion
 src/shell/                top bar, ⌘K palette, sign-in dialog, layouts, status bar
 src/panels/<name>/        one folder per window type; index.ts registers it
 src/panels/index.ts       one import line per panel module (append-only)
@@ -47,6 +48,10 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
   Read the instrument with `useWorkspace(s => s.channels[channel])`; options
   panels use `optionsUnderlying[channel]`. Use `ChannelDot` / `InstrumentButton`
   from `src/panels/common/PanelToolbar.tsx`.
+- **Landing page** (`src/landing/`): `engine.ts` runs one frame loop that moves the
+  windows and draws the heat (`shader.ts`). Components register what is warm, or
+  must stay cool behind text, in `scene.ts`. `LiveWindow` shows a real panel with
+  live data and saves nothing. Keep wording short.
 - **Commands**: `registerCommand({ id, group, title, run })` for ⌘K.
 - **Gating**: call `gate("extra-indicator" | "grid-layout" | ...)` before a gated
   action. Guests get `GUEST_PANELS` (chart, watchlist, option chain) within `ANON_LIMITS`.
