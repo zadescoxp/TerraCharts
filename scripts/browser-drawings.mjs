@@ -24,7 +24,7 @@ try {
     for (const tool of group.tools) {
       await page.keyboard.press("Escape");
       await page.getByLabel(`More ${group.label.toLowerCase()} tools`, { exact: true }).first().click();
-      await page.getByRole("button", { name: new RegExp(`^${tool.label}(?:$|\\s|⌥)`) }).first().click();
+      await page.getByRole("button", { name: tool.label, exact: true }).first().click();
       const clicks = single.has(tool.id) ? 1 : triple.has(tool.id) ? 3 : 2;
       if (tool.id === "brush") {
         await page.mouse.move(320, 260);
