@@ -55,6 +55,47 @@ body {
   overflow: hidden;
 }
 
+/* Slider (src/shell/Slider.tsx). --from/--to mark the filled part, 0 to 1.
+   The thumb is 14px wide, so positions are measured between its two end centres. */
+.slider {
+  --x0: calc(7px + (100% - 14px) * var(--from));
+  --x1: calc(7px + (100% - 14px) * var(--to));
+  appearance: none;
+  height: 22px;
+  margin: 0;
+  background:
+    linear-gradient(90deg, transparent var(--x0), var(--color-terra) var(--x0) var(--x1), transparent var(--x1)) center / 100% 4px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.12) 0 0) center / calc(100% - 8px) 4px no-repeat;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+/* A ± slider gets a notch at zero. */
+.slider-origin {
+  background:
+    linear-gradient(90deg, transparent var(--x0), var(--color-terra) var(--x0) var(--x1), transparent var(--x1)) center / 100% 4px no-repeat,
+    linear-gradient(var(--color-faint) 0 0) calc(7px + (100% - 16px) * var(--origin)) center / 2px 12px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.12) 0 0) center / calc(100% - 8px) 4px no-repeat;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0 var(--color-terra-soft), 0 1px 3px rgb(0 0 0 / 0.5);
+  transition: box-shadow 120ms;
+}
+.slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.slider:hover::-webkit-slider-thumb { box-shadow: 0 0 0 5px var(--color-terra-soft), 0 1px 3px rgb(0 0 0 / 0.5); }
+.slider:active::-webkit-slider-thumb { box-shadow: 0 0 0 7px var(--color-terra-soft), 0 1px 3px rgb(0 0 0 / 0.5); }
+
 /* Primary action. The blue-to-sky gradient is reserved for the logo. */
 .btn-primary {
   background: #1668e8;
