@@ -1,0 +1,88 @@
+import "server-only";
+import { USDMClient } from "binance";
+import type { Candle, Instrument, Resolution, SeriesPoint } from "@/core/types";
+import { assetClassOf, decimals, type VenueConnector } from "./types";
+
+// Market data via Siebly's `binance` SDK (public endpoints, no keys).
+const client = new USDMClient({});
+
+const OI_PERIODS: Partial<Record<Resolution, string>> = {
+  "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "12h": "12h", "1d": "1d",
+};
+
+export const binance: VenueConnector = {
+  maxKlines: 1500,
+
+  async listInstruments() {
+    const info = await client.getExchangeInfo();
+    const out: Instrument[] = [];
+    for (const s of info.symbols as any[]) {
+      if (s.status !== "TRADING") continue;
+      const isPerp = s.contractType === "PERPETUAL";
+      const isFuture = s.contractType === "CURRENT_QUARTER" || s.contractType === "NEXT_QUARTER";
+      if (!isPerp && !isFuture) continue;
+      const pf = s.filters.find((f: any) => f.filterType === "PRICE_FILTER");
+      const lf = s.filters.find((f: any) => f.filterType === "LOT_SIZE");
+      const tick = Number(pf?.tickSize ?? 0.01);
+      const base = String(s.baseAsset).replace(/^1000+/, "");
+      const kind = isPerp ? "perp" : "future";
+      out.push({
+        id: `binance:${kind}:${s.symbol}`,
+        venue: "binance",
+        kind,
+        venueSymbol: s.symbol,
+        base,
+        quote: s.quoteAsset,
+        assetClass: s.underlyingType === "TRADIFI" ? "us-stock" : assetClassOf(base),
+        linear: true,
+        expiry: isFuture ? Number(s.deliveryDate) : undefined,
+        tickSize: tick,
+        stepSize: Number(lf?.stepSize ?? 0.001),
+        pricePrecision: decimals(tick),
+        label: isPerp ? `${base}-PERP` : `${base} ${new Date(Number(s.deliveryDate)).toISOString().slice(0, 10)}`,
+      });
+    }
+    return out;
+  },
+
+  async fetchKlines(inst, res, endTime, limit) {
+    const rows = await client.getKlines({
+      symbol: inst.venueSymbol,
+      interval: res as any,
+      endTime: endTime - 1,
+      limit: Math.min(limit, 1500),
+    });
+    return rows.map(
+      (k): Candle => ({
+        time: Number(k[0]),
+        open: Number(k[1]),
+        high: Number(k[2]),
+        low: Number(k[3]),
+        close: Number(k[4]),
+        volume: Number(k[5]),
+        turnover: Number(k[7]),
+      }),
+    );
+  },
+
+  async fetchOpenInterest(inst, res, endTime, limit) {
+    const period = OI_PERIODS[res] ?? "1h";
+    // Binance keeps only the last 30 days of OI history.
+    const rows = (await client.getOpenInterestStatistics({
+      symbol: inst.venueSymbol,
+      period: period as any,
+      endTime: endTime - 1,
+      limit: Math.min(limit, 500),
+    } as any)) as any[];
+    return rows.map((r): SeriesPoint => ({ time: Number(r.timestamp), value: Number(r.sumOpenInterestValue) }));
+  },
+
+  async fetchFunding(inst, endTime, limit) {
+    const rows = (await client.getFundingRateHistory({
+      symbol: inst.venueSymbol,
+      endTime: endTime - 1,
+      limit: Math.min(limit, 1000),
+    } as any)) as any[];
+    return rows.map((r): SeriesPoint => ({ time: Number(r.fundingTime), value: Number(r.fundingRate) }));
+  },
+};

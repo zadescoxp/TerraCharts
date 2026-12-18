@@ -1,0 +1,115 @@
+"use client";
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Command } from "cmdk";
+import { CandlestickChart } from "lucide-react";
+import { listCommands, subscribeCommands } from "@/core/commands";
+import { useWorkspace, openPanel } from "@/core/workspace";
+import { searchInstruments } from "@/data/instruments";
+import type { Instrument } from "@/core/types";
+import { usePalette } from "./palette";
+
+const VENUE_TINT: Record<string, string> = {
+  binance: "#f0b90b", bybit: "#f7a600", okx: "#e8e9ec", deribit: "#2ad4c4", hyperliquid: "#97fce4",
+};
+
+export function CommandPalette() {
+  const { open, mode, onPick, kinds, hide } = usePalette();
+  const [q, setQ] = useState("");
+  const instruments = useWorkspace((s) => s.instruments);
+  const commands = useSyncExternalStore(subscribeCommands, listCommands, listCommands);
+
+  useEffect(() => {
+    if (open) setQ("");
+  }, [open]);
+
+  const all = useMemo(() => Object.values(instruments), [instruments]);
+  const hits = useMemo(() => {
+    const pool = kinds ? all.filter((i) => kinds.includes(i.kind)) : all;
+    return searchInstruments(pool, q, mode === "instrument" ? 60 : 12);
+  }, [all, q, kinds, mode]);
+
+  if (!open) return null;
+
+  const pick = (i: Instrument) => {
+    if (onPick) onPick(i);
+    else {
+      useWorkspace.getState().setChannelInstrument("terra", i.id);
+      if (!useWorkspace.getState().api?.panels.some((p) => p.params?.panelType === "chart")) openPanel("chart");
+    }
+    hide();
+  };
+
+  const groups = mode === "all" ? [...new Set(commands.map((c) => c.group))] : [];
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/50 pt-[12vh] backdrop-blur-[2px]" onMouseDown={hide}>
+      <Command
+        label="Command palette"
+        shouldFilter={false}
+        className="w-[640px] max-w-[92vw] overflow-hidden rounded-2xl border border-line-strong bg-overlay shadow-2xl"
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.key === "Escape" && hide()}
+      >
+        <Command.Input
+          autoFocus
+          value={q}
+          onValueChange={setQ}
+          placeholder={mode === "instrument" ? "Search futures, perps, US stock perps…" : "Search markets, panels, commands…"}
+          className="h-13 w-full border-b border-line bg-transparent px-4 text-[15px] outline-none placeholder:text-faint"
+        />
+        <Command.List className="max-h-[420px] overflow-y-auto py-2">
+          <Command.Empty className="px-4 py-6 text-center text-sm text-faint">
+            {all.length ? "No results" : "Loading instruments…"}
+          </Command.Empty>
+
+          {hits.length > 0 && (
+            <Command.Group heading="Markets">
+              {hits.map((i) => (
+                <Command.Item key={i.id} value={i.id} onSelect={() => pick(i)}>
+                  <CandlestickChart size={15} className="text-muted" />
+                  <span className="font-medium">{i.base}</span>
+                  <span className="text-muted">{i.kind === "perp" ? "Perpetual" : i.kind === "future" ? "Future" : i.kind}</span>
+                  {i.assetClass === "us-stock" && (
+                    <span className="rounded bg-violet/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet">US STOCK</span>
+                  )}
+                  <span className="num text-faint">{i.venueSymbol}</span>
+                  <span className="ml-auto flex items-center gap-1.5 text-[12px] capitalize text-muted">
+                    <span className="size-1.5 rounded-full" style={{ background: VENUE_TINT[i.venue] ?? "#888" }} />
+                    {i.venue}
+                  </span>
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+
+          {groups.map((g) => {
+            const s = q.trim().toLowerCase();
+            const items = commands.filter(
+              (c) => c.group === g && (!s || `${c.title} ${(c.keywords ?? []).join(" ")}`.toLowerCase().includes(s)),
+            );
+            if (!items.length) return null;
+            return (
+              <Command.Group key={g} heading={g}>
+                {items.slice(0, s ? 20 : 6).map((c) => (
+                  <Command.Item
+                    key={c.id}
+                    value={c.id}
+                    onSelect={() => {
+                      hide();
+                      c.run();
+                    }}
+                  >
+                    {c.icon ? <c.icon size={15} className="text-muted" /> : <span className="w-[15px]" />}
+                    {c.title}
+                    {c.shortcut && <kbd className="ml-auto text-[11px] text-faint">{c.shortcut}</kbd>}
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            );
+          })}
+        </Command.List>
+      </Command>
+    </div>
+  );
+}

@@ -1,0 +1,42 @@
+{
+  "name": "terracharts",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "next dev --port 3300",
+    "build": "next build",
+    "start": "next start --port 3300",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.30",
+    "better-sqlite3": "^13.2.0",
+    "binance": "^3.7.0",
+    "bybit-api": "^4.9.0",
+    "cmdk": "^1.1.1",
+    "dockview-react": "^8.11.1",
+    "klinecharts": "^10.1.1",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
+    "okx-api": "^3.2.11",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "server-only": "^0.0.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

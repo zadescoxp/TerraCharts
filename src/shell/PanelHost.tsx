@@ -1,0 +1,35 @@
+"use client";
+
+import { Suspense, useCallback } from "react";
+import type { IDockviewPanelProps } from "dockview-react";
+import { getPanel } from "@/core/panels";
+
+export interface HostParams {
+  panelType: string;
+  channel?: string;
+  [k: string]: unknown;
+}
+
+/** dockview's single component: looks up the panel definition and renders it. */
+export function PanelHost(props: IDockviewPanelProps<HostParams>) {
+  const { api, params } = props;
+  const def = getPanel(params.panelType);
+
+  const updateParams = useCallback(
+    (patch: Record<string, unknown>) => api.updateParameters({ ...api.getParameters(), ...patch }),
+    [api],
+  );
+  const setTitle = useCallback((t: string) => api.setTitle(t), [api]);
+
+  if (!def) {
+    return <div className="p-4 text-sm text-muted">Unknown panel “{params.panelType}”.</div>;
+  }
+  const C = def.component;
+  return (
+    <div className="h-full w-full overflow-hidden bg-surface">
+      <Suspense fallback={<div className="p-4 text-xs text-faint">Loading…</div>}>
+        <C panelId={api.id} params={params} updateParams={updateParams} setTitle={setTitle} />
+      </Suspense>
+    </div>
+  );
+}
