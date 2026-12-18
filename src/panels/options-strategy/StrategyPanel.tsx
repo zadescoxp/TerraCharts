@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FolderOpen, Plus, Save, Trash2, X } from "lucide-react";
+import { Plus, Save, Trash2, X } from "lucide-react";
 import type { PanelProps } from "@/core/panels";
-import { gate } from "@/core/entitlements";
+import { gate, useEntitlements } from "@/core/entitlements";
 import type { OptionQuote } from "@/core/types";
 import { chainRows } from "@/options/aggregate";
 import { expiriesOf, forwardOf } from "@/options/analytics";
 import { useChain, useQuotes } from "@/options/client/data";
 import type { StrategyLeg } from "@/options/client/legs";
+import { saveStrategy } from "@/options/client/strategies";
 import { b76Delta, yearsTo } from "@/options/math";
 import { netPremium, payoffCurve, strategyGreeks } from "@/options/strategy";
 import { C, fmtDte, fmtExpiry, fmtGreek, fmtIv, fmtPrice, fmtStrike, fmtUsd, VENUE_LABEL } from "@/options/format";
 import { Plot } from "@/options/ui/Plot";
 import { OptionsToolbar, PanelState, Stat, StatRow, pickExpiry, useOptionsPanel, type OptionsParams } from "@/options/ui/chrome";
+import { SavedMenu } from "./SavedMenu";
 
 export interface StrategyParams extends OptionsParams {
   legs?: StrategyLeg[];
@@ -23,21 +25,6 @@ export interface StrategyParams extends OptionsParams {
   name?: string;
   pickExpiry?: number | null;
 }
-
-interface Saved {
-  name: string;
-  base: string;
-  legs: StrategyLeg[];
-  savedAt: number;
-}
-const STORE = "terracharts:option-strategies";
-const loadSaved = (): Saved[] => {
-  try {
-    return JSON.parse(localStorage.getItem(STORE) ?? "[]");
-  } catch {
-    return [];
-  }
-};
 
 type Preset = "straddle" | "strangle" | "bull call" | "bear put" | "iron condor" | "risk reversal" | "butterfly";
 const PRESETS: Preset[] = ["straddle", "strangle", "bull call", "bear put", "iron condor", "risk reversal", "butterfly"];
@@ -51,8 +38,9 @@ export default function StrategyPanel(props: PanelProps<StrategyParams>) {
   const daysForward = params.daysForward ?? 0;
   const ivShift = params.ivShift ?? 0;
   const [now, setNow] = useState(() => Date.now());
-  const [savedOpen, setSavedOpen] = useState(false);
-  const [saved, setSaved] = useState<Saved[]>([]);
+  const userId = useEntitlements((s) => s.user?.id);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
 
   useEffect(() => setTitle(params.name ? `Strategy · ${params.name}` : `${panel.base} Strategy`), [panel.base, params.name, setTitle]);
   useEffect(() => {
@@ -138,14 +126,20 @@ export default function StrategyPanel(props: PanelProps<StrategyParams>) {
     addLegs(map[p]);
   };
 
-  const save = () => {
+  const save = async () => {
     if (!gate("options-strategy")) return;
-    const name = window.prompt("Save strategy as", params.name ?? `${panel.base} strategy`);
+    const name = window.prompt("Save strategy as", params.name ?? `${panel.base} strategy`)?.trim().slice(0, 80);
     if (!name) return;
-    const list = loadSaved().filter((s) => s.name !== name);
-    list.unshift({ name, base: panel.base, legs, savedAt: Date.now() });
-    localStorage.setItem(STORE, JSON.stringify(list.slice(0, 50)));
-    updateParams({ name });
+    setSaving(true);
+    setSaveError(undefined);
+    try {
+      await saveStrategy({ name, base: panel.base, legs }, userId);
+      updateParams({ name });
+    } catch (e) {
+      setSaveError(`Could not save “${name}”: ${(e as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
   };
   const setLeg = (i: number, patch: Partial<StrategyLeg>) => updateParams({ legs: legs.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
 
@@ -155,48 +149,13 @@ export default function StrategyPanel(props: PanelProps<StrategyParams>) {
         panel={panel}
         right={
           <>
-            <div className="relative">
-              <button
-                onClick={() => {
-                  if (!gate("options-strategy")) return;
-                  setSaved(loadSaved());
-                  setSavedOpen((o) => !o);
-                }}
-                className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted hover:bg-white/5 hover:text-text"
-              >
-                <FolderOpen size={12} /> Open
-              </button>
-              {savedOpen && (
-                <div className="absolute right-0 top-7 z-20 w-60 rounded-lg border border-line-strong bg-overlay p-1 shadow-2xl">
-                  {!saved.length && <div className="px-2 py-1.5 text-[11px] text-faint">No saved strategies yet</div>}
-                  {saved.map((s) => (
-                    <div key={s.name} className="group flex items-center rounded-md hover:bg-white/5">
-                      <button
-                        className="flex-1 px-2 py-1.5 text-left text-[12px]"
-                        onClick={() => {
-                          updateParams({ legs: s.legs, name: s.name });
-                          panel.setBase(s.base);
-                          setSavedOpen(false);
-                        }}
-                      >
-                        {s.name} <span className="text-faint">· {s.base} · {s.legs.length} legs</span>
-                      </button>
-                      <button
-                        className="px-2 text-faint opacity-0 hover:text-down group-hover:opacity-100"
-                        onClick={() => {
-                          const list = loadSaved().filter((x) => x.name !== s.name);
-                          localStorage.setItem(STORE, JSON.stringify(list));
-                          setSaved(list);
-                        }}
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <button onClick={save} disabled={!legs.length} className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted hover:bg-white/5 hover:text-text disabled:opacity-40">
+            <SavedMenu
+              onOpen={(s) => {
+                updateParams({ legs: s.legs, name: s.name });
+                panel.setBase(s.base);
+              }}
+            />
+            <button onClick={() => void save()} disabled={!legs.length || saving} className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted hover:bg-white/5 hover:text-text disabled:opacity-40">
               <Save size={12} /> Save
             </button>
             {legs.length > 0 && (
@@ -207,6 +166,7 @@ export default function StrategyPanel(props: PanelProps<StrategyParams>) {
           </>
         }
       />
+      {saveError && <p role="alert" className="shrink-0 bg-down-soft px-3 py-1.5 text-[11px] text-down">{saveError}</p>}
       {/* Leg picker */}
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line px-2 py-1.5">
         <select value={pickExp ?? ""} onChange={(e) => updateParams({ pickExpiry: Number(e.target.value) })} className="h-6 rounded-md bg-raised px-1 text-[11px] outline-none">
