@@ -41,7 +41,7 @@ function LockedPanel({ feature, title }: { feature: GatedFeature; title: string 
       <Lock size={18} className="text-terra" />
       <div className="text-[14px] font-semibold">{title}</div>
       <p className="max-w-64 text-[12px] text-muted">
-        {feature === "pro-panel" ? "This window needs a free account." : `Without an account you can use ${ANON_LIMITS.panels} windows. Close one, or sign in.`}
+        {feature === "pro-panel" ? "This window needs an account." : `Without an account you can use ${ANON_LIMITS.panels} windows. Close one, or sign in.`}
       </p>
       <button
         onClick={() => useEntitlements.getState().openPrompt(feature)}
