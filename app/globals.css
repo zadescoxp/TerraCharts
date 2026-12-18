@@ -2,24 +2,24 @@
 @import "dockview-react/dist/styles/dockview.css";
 
 /*
- * TerraCharts design tokens. Near-black surfaces, hairline borders, one warm
- * "terra" accent; green/red reserved for direction. Use these via Tailwind
+ * TerraCharts design tokens. Near-black surfaces, hairline borders, one blue
+ * accent (token "terra"); green/red reserved for direction. Use these via Tailwind
  * (bg-surface, text-muted, border-line ...) or var(--...) in canvas code.
  */
 @theme {
   --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-host-grotesk), ui-monospace, monospace;
 
-  --color-bg: #08090b;
-  --color-surface: #0e0f12;
-  --color-raised: #14161a;
-  --color-overlay: #1a1c21;
-  --color-line: rgb(255 255 255 / 0.07);
-  --color-line-strong: rgb(255 255 255 / 0.13);
+  --color-bg: #05070c;
+  --color-surface: #0b0e15;
+  --color-raised: #131823;
+  --color-overlay: #171d2a;
+  --color-line: rgb(160 185 255 / 0.09);
+  --color-line-strong: rgb(160 185 255 / 0.17);
 
-  --color-text: #e8e9ec;
-  --color-muted: #8b8f98;
-  --color-faint: #5a5e67;
+  --color-text: #e9edf5;
+  --color-muted: #939cad;
+  --color-faint: #69738a;
 
   /* Accent: Meta-style blue. Token is still named "terra" (used everywhere);
      "accent" is an alias for new code. */
@@ -37,7 +37,7 @@
   --color-down: #f4475f;
   --color-down-soft: rgb(244 71 95 / 0.14);
 
-  --radius-panel: 10px;
+  --radius-panel: 12px;
 }
 
 :root {
@@ -55,25 +55,42 @@ body {
   overflow: hidden;
 }
 
-/* Primary gradient: blue → indigo → violet, like Meta AI. */
-.bg-accent-gradient {
-  background-image: linear-gradient(120deg, #0064e0 0%, #1a7cff 40%, #5b6bff 75%, #8b5cff 100%);
+/* Primary action. The blue-to-sky gradient is reserved for the logo. */
+.btn-primary {
+  background: #1668e8;
+  color: #fff;
+  transition: background-color 120ms;
 }
-.bg-accent-gradient:hover {
-  filter: brightness(1.12);
+.btn-primary:hover {
+  background: #2b7bf7;
 }
-.text-accent-gradient {
-  background-image: linear-gradient(120deg, #4d9bff 0%, #7b8bff 55%, #a77bff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+:focus-visible {
+  outline: 2px solid var(--color-terra);
+  outline-offset: 1px;
 }
-/* Faint top glow on the app chrome. */
-.chrome-glow {
-  background:
-    radial-gradient(600px 80px at 18% -40px, rgb(26 124 255 / 0.18), transparent 70%),
-    radial-gradient(500px 70px at 70% -40px, rgb(123 92 255 / 0.12), transparent 70%),
-    var(--color-bg);
+input:focus-visible,
+[cmdk-input]:focus-visible {
+  outline: none;
+}
+
+/* Menus, dialogs and popovers share one lifted surface. */
+.sheet {
+  background: var(--color-overlay);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+}
+
+/* The logo's line climbs once while the terminal loads. */
+@keyframes logo-rise {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.logo-rise {
+  animation: logo-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-rise { animation: none; }
 }
 
 .num {
@@ -99,12 +116,12 @@ body {
   --dv-background-color: var(--color-bg);
   --dv-paneview-header-border-color: var(--color-line);
   --dv-tabs-and-actions-container-font-size: 12px;
-  --dv-tabs-and-actions-container-height: 32px;
+  --dv-tabs-and-actions-container-height: 36px;
   --dv-tab-close-icon: var(--color-muted);
   --dv-tabs-and-actions-container-background-color: var(--color-surface);
-  --dv-activegroup-visiblepanel-tab-background-color: var(--color-raised);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--color-terra-soft);
   --dv-activegroup-hiddenpanel-tab-background-color: transparent;
-  --dv-inactivegroup-visiblepanel-tab-background-color: var(--color-raised);
+  --dv-inactivegroup-visiblepanel-tab-background-color: rgb(160 185 255 / 0.08);
   --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
   --dv-activegroup-visiblepanel-tab-color: var(--color-text);
   --dv-activegroup-hiddenpanel-tab-color: var(--color-muted);
@@ -121,8 +138,7 @@ body {
   --dv-sash-color: transparent;
   --dv-border-radius: var(--radius-panel);
   --dv-icon-hover-background-color: rgb(255 255 255 / 0.06);
-  --dv-gap-size: 6px;
-  padding: 6px;
+  --dv-gap-size: 8px;
 }
 
 .dockview-theme-terra .dv-groupview {
@@ -135,23 +151,21 @@ body {
 }
 .dockview-theme-terra .dv-tabs-and-actions-container {
   border-bottom: 1px solid var(--color-line);
+  padding-left: 4px;
 }
 .dockview-theme-terra .dv-tab {
   font-family: var(--font-sans);
   font-weight: 500;
-  padding: 0 4px 0 10px;
-}
-.dockview-theme-terra .dv-tab.dv-active-tab {
-  box-shadow: inset 0 -2px 0 var(--color-terra);
-  background-image: linear-gradient(to top, rgb(26 124 255 / 0.1), transparent 70%);
+  height: 26px;
+  margin: 5px 2px;
+  border-radius: 7px;
+  padding: 0 2px 0 10px;
 }
 
 /* ---------- cmdk ---------- */
 [cmdk-group-heading] {
   padding: 8px 12px 4px;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--color-faint);
 }
 [cmdk-item] {
