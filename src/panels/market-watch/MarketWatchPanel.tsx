@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Star } from "lucide-react";
 import type { PanelProps } from "@/core/panels";
 import type { Instrument, MarketTicker } from "@/core/types";
@@ -90,17 +90,18 @@ export default function MarketWatchPanel({ params, updateParams }: PanelProps<Ma
     updateParams({ sort: { key, dir: sort.key === key ? ((-sort.dir) as 1 | -1) : key === "name" ? 1 : -1 } });
 
   const [width, setWidth] = useState(400);
-  const narrow = width < 380;
+  const narrow = width < 440;
+  const box = useRef<HTMLDivElement>(null); // a hidden tab is not in the document yet
   useEffect(() => {
-    const el = document.getElementById(`mw-${channel}`);
+    const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    const ro = new ResizeObserver(([e]) => e.contentRect.width && setWidth(e.contentRect.width));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [channel]);
+  }, []);
 
   return (
-    <div id={`mw-${channel}`} className="flex h-full flex-col text-[12.5px]">
+    <div ref={box} className="flex h-full flex-col text-[12.5px]">
       <Toolbar>
         <ChannelDot channel={channel} onChange={(c) => updateParams({ channel: c })} />
         <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
@@ -146,7 +147,7 @@ export default function MarketWatchPanel({ params, updateParams }: PanelProps<Ma
             <div
               key={i.id}
               onClick={() => setChannel(channel, i.id)}
-              className={`group mx-1 grid h-10 cursor-pointer grid-cols-[1fr_auto] items-center rounded-lg px-1 hover:bg-white/[0.04] ${selected === i.id ? "bg-terra-soft hover:bg-terra-soft" : ""}`}
+              className={`group mx-1 grid h-10 phone:h-13 cursor-pointer grid-cols-[1fr_auto] items-center rounded-lg px-1 hover:bg-white/[0.04] ${selected === i.id ? "bg-terra-soft hover:bg-terra-soft" : ""}`}
             >
               <div className="flex min-w-0 items-center gap-2">
                 <button
@@ -155,7 +156,7 @@ export default function MarketWatchPanel({ params, updateParams }: PanelProps<Ma
                     e.stopPropagation();
                     toggleFav(i.id);
                   }}
-                  className={`${fav ? "text-amber" : "text-faint opacity-0 group-hover:opacity-100"} -ml-0.5`}
+                  className={`${fav ? "text-amber" : "text-faint opacity-0 group-hover:opacity-100 phone:opacity-100"} -ml-0.5 phone:p-2 phone:-m-1`}
                 >
                   <Star size={11} className={fav ? "fill-amber" : ""} />
                 </button>
