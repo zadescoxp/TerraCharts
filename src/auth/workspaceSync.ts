@@ -101,12 +101,13 @@ async function push(keepalive = false) {
   if (body === lastPushed) return;
   useSyncOffer.setState({ status: "saving" });
   try {
-    const r = await prefsApi.put(CURRENT_KEY, snap, keepalive ? { keepalive: true } : undefined);
+    const r = await prefsApi.put(CURRENT_KEY, snap, { keepalive, headers: { "X-Terra-User": uid } });
+    if (uid !== userId) return;
     lastPushed = body;
-    if (uid === userId) recordPush(uid, r.updatedAt);
+    recordPush(uid, r.updatedAt);
     useSyncOffer.setState({ status: "saved" });
   } catch {
-    useSyncOffer.setState({ status: "error" });
+    if (uid === userId) useSyncOffer.setState({ status: "error" });
   }
 }
 
@@ -153,9 +154,11 @@ export async function onSessionUser(uid: string | null, interactive: boolean) {
   const api = await whenApi();
   let remote: Awaited<ReturnType<typeof prefsApi.get<Snapshot>>>;
   try {
-    remote = await prefsApi.get<Snapshot>(CURRENT_KEY);
+    remote = await prefsApi.get<Snapshot>(CURRENT_KEY, { headers: { "X-Terra-User": uid } });
   } catch {
-    remote = null;
+    // A failed read must not overwrite a layout stored on another device.
+    if (uid === userId) useSyncOffer.setState({ status: "error" });
+    return;
   }
   if (uid !== userId) return; // signed out / switched meanwhile
 
