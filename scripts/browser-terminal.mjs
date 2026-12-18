@@ -5,6 +5,7 @@ import { chromium } from "playwright-core";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 740 } });
+  await page.addInitScript(() => localStorage.setItem("terra.dev.gates", "off"));
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(process.env.TERRA_URL ?? "http://127.0.0.1:3300");
