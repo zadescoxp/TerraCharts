@@ -8,6 +8,7 @@ import { useWorkspace, type LinkChannel } from "@/core/workspace";
 import { ANON_LIMITS, gate, useEntitlements } from "@/core/entitlements";
 import type { BackfillResponse, Candle, Resolution } from "@/core/types";
 import { useInstrument, loadInstruments } from "@/data/instruments";
+import { RESOLUTION_MS } from "@/core/types";
 import { subscribeKlines } from "@/data/live/klines";
 import { usePalette } from "@/shell/palette";
 import "@/charting/overlays";
@@ -250,6 +251,9 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
     setTitle(`${inst.base} · ${res}`);
     let unsub: (() => void) | null = null;
     let gen = 0;
+    let failures = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
     chart.setDataLoader({
       getBars: async ({ type, timestamp, period, callback }) => {
         const r = resOf(period);
@@ -262,10 +266,19 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
             const bars = chartPage(b, isHA);
             // KLineChart v10: "forward" = older bars (left edge), "backward" = newer.
             callback(bars, { forward: b.hasMore, backward: false });
+            failures = 0;
             setStatus("");
           } else if (type === "forward" && timestamp) {
             setStatus("Loading history…");
-            const b = await fetchBars(inst.id, r, timestamp);
+            let b: Awaited<ReturnType<typeof fetchBars>> | undefined;
+            for (let i = 0; !b; i++) {
+              try {
+                b = await fetchBars(inst.id, r, timestamp);
+              } catch (e) {
+                if (i === 2 || my !== gen) throw e;
+                await pause(1000 * 3 ** i);
+              }
+            }
             if (my !== gen) return;
             const bars = chartPage(b, isHA, timestamp);
             callback(bars, { forward: b.hasMore && bars.length > 0, backward: false });
@@ -273,20 +286,64 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
           } else callback([], false);
         } catch (e) {
           if (my !== gen) return;
-          setStatus(`Backfill failed: ${(e as Error).message.slice(0, 80)}`);
-          callback([], false);
+          console.warn("[chart] backfill", e);
+          if (type === "init") {
+            const wait = Math.min(60, 5 * 2 ** failures++);
+            setStatus(`${inst.venue} did not return candles. Trying again in ${wait}s`);
+            callback([], false);
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => chart.resetData(), wait * 1000);
+          } else {
+            // Leave paging open: one failed page must not end the history.
+            setStatus("Older candles did not load. Scroll back to try again");
+            callback([], { forward: true, backward: false });
+          }
         }
       },
       subscribeBar: ({ period, callback }) => {
         unsub?.();
-        unsub = subscribeKlines(inst, resOf(period), (c) => {
+        const r = resOf(period);
+        let off = false;
+        const apply = (c: Candle) => {
           const k = toK(c);
           if (!isHA) return callback(k);
           const list = chart.getDataList();
           let prev = list.at(-1) ?? null;
           if (prev && prev.timestamp === k.timestamp) prev = list.at(-2) ?? null;
           callback(heikin([k], prev)[0]);
-        });
+        };
+        // After a dropped connection, fetch the bars that closed meanwhile before
+        // drawing new ones: the chart only appends, so a late bar would be lost.
+        let held: Candle[] | null = null;
+        const refill = async () => {
+          const last = chart.getDataList().at(-1)?.timestamp;
+          if (held || last == null) return;
+          const missed = Math.ceil((Date.now() - last) / RESOLUTION_MS[r]) + 2;
+          if (missed > PAGE) return chart.resetData();
+          held = [];
+          for (let i = 0; !off; i++) {
+            try {
+              const page = await fetchBars(inst.id, r, undefined, Math.max(10, missed));
+              if (off) return;
+              for (const c of page.data) if (c.time >= last) apply(c);
+              break;
+            } catch {
+              if (i === 0) setStatus("Reconnected. Fetching missed candles…");
+              await pause(Math.min(30_000, 2000 * 2 ** i));
+            }
+          }
+          const waiting = held;
+          held = null;
+          if (off) return;
+          const newest = chart.getDataList().at(-1)?.timestamp ?? 0;
+          for (const c of waiting) if (c.time >= newest) apply(c);
+          setStatus("");
+        };
+        const stop = subscribeKlines(inst, r, (c) => (held ? void held.push(c) : apply(c)), () => void refill());
+        unsub = () => {
+          off = true;
+          stop();
+        };
       },
       unsubscribeBar: () => {
         unsub?.();
@@ -302,6 +359,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
     chart.setPeriod(PERIOD[res]);
     return () => {
       gen++;
+      clearTimeout(retryTimer);
       unsub?.();
     };
   }, [inst, res, isHA, setTitle, dm]);
@@ -323,7 +381,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
   }, [settings.timezone, dm]);
 
   useEffect(() => {
-    chartRef.current?.overrideYAxis({ paneId: "candle_pane", name: SCALE_AXIS[scale] } as never);
+    chartRef.current?.overrideYAxis({ paneId: "candle_pane", name: SCALE_AXIS[scale], gap: { top: 84, bottom: 0.08 } } as never);
   }, [scale, dm]);
 
   // ---------- indicators + compare overlays ----------
