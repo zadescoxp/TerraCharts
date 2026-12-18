@@ -42,7 +42,7 @@ function PaletteContent() {
       <Command
         label="Command palette"
         shouldFilter={false}
-        className="w-[640px] max-w-[92vw] overflow-hidden rounded-2xl border border-line-strong bg-overlay shadow-2xl"
+        className="w-[640px] max-w-[92vw] overflow-hidden sheet"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === "Escape" && hide()}
       >
