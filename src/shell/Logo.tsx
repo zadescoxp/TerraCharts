@@ -1,5 +1,8 @@
 import { MARK, WORD, WORD_WIDTH } from "./brand";
 
+/** Slanted slices of the mark: [top, height, side it slides in from]. */
+export const SLICES = [[-4, 21, 1], [17, 12, -1], [29, 17, 1], [46, 12, -1], [58, 20, 1], [78, 26, -1]] as const;
+
 export function LogoMark({ size = 20, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="-2 -2 104 104" className={className} aria-hidden>
