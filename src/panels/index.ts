@@ -14,6 +14,15 @@ import "./open-interest";
 import "./screener";
 
 // options
+import "./options-chain";
+import "./options-flow";
+import "./options-gex";
+import "./options-oi";
+import "./options-skew";
+import "./options-smile";
+import "./options-strategy";
+import "./options-surface";
+import "./options-term";
 
 // market
 import "./market-watch";
