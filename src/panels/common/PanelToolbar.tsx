@@ -19,7 +19,7 @@ export function ChannelDot({ channel, onChange }: { channel: LinkChannel; onChan
     <button
       title={`Linked to ${channel} group — click to change`}
       onClick={() => onChange(LINK_CHANNELS[(LINK_CHANNELS.indexOf(channel) + 1) % LINK_CHANNELS.length])}
-      className="flex size-6 items-center justify-center rounded-md hover:bg-white/5"
+      className="flex size-6 items-center justify-center rounded-md phone:hidden hover:bg-white/5"
     >
       <span className="size-2.5 rounded-full" style={{ background: CH_COLOR[channel] }} />
     </button>
@@ -41,7 +41,7 @@ export function InstrumentButton({
   return (
     <button
       onClick={() => pickInstrument((i) => set(channel, i.id), kinds)}
-      className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[13px] font-semibold hover:bg-white/5"
+      className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-semibold phone:h-10 phone:text-[14px] hover:bg-white/5"
     >
       {inst ? (
         <>
@@ -58,7 +58,7 @@ export function InstrumentButton({
 }
 
 export function Toolbar({ children }: { children: React.ReactNode }) {
-  return <div className="flex h-9 shrink-0 items-center gap-1 border-b border-line px-1.5">{children}</div>;
+  return <div className="flex h-9 shrink-0 items-center gap-1 border-b border-line px-1.5 phone:h-12 phone:overflow-x-auto phone:px-2 phone:*:shrink-0">{children}</div>;
 }
 
 export function Seg<T extends string>({
@@ -76,7 +76,7 @@ export function Seg<T extends string>({
         <button
           key={o}
           onClick={() => onChange(o)}
-          className={`h-6 rounded-md px-1.5 text-[12px] ${o === value ? "bg-white/8 text-text" : "text-muted hover:text-text"}`}
+          className={`h-6 rounded-md px-1.5 text-[12px] phone:h-9 phone:px-2.5 ${o === value ? "bg-white/8 text-text" : "text-muted hover:text-text"}`}
         >
           {o}
         </button>
