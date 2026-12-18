@@ -98,4 +98,41 @@ export const bybit: VenueConnector = {
       .map((x): SeriesPoint => ({ time: Number(x.fundingRateTimestamp), value: Number(x.fundingRate) }))
       .reverse();
   },
+
+  // ---- charting history (added by the charting workstream) ----
+
+  async fetchLongShortRatio(inst, res, endTime, limit) {
+    const r: any = await client.getLongShortRatio({
+      category: "linear",
+      symbol: inst.venueSymbol,
+      period: (OI_INTERVAL[res] ?? "1h") as any,
+      endTime: String(endTime - 1),
+      limit: Math.min(limit, 500),
+    } as any);
+    return (r.result.list as any[])
+      .map((x): SeriesPoint => ({ time: Number(x.timestamp), value: Number(x.buyRatio) / Math.max(1e-9, Number(x.sellRatio)) }))
+      .reverse();
+  },
+
+  async fetchIndexPrice(inst, res, endTime, limit) {
+    const r: any = await client.getIndexPriceKline({
+      category: "linear",
+      symbol: inst.venueSymbol,
+      interval: INTERVAL[res] as any,
+      end: endTime - 1,
+      limit: Math.min(limit, 1000),
+    });
+    return (r.result.list as string[][]).map((k): SeriesPoint => ({ time: Number(k[0]), value: Number(k[4]) })).reverse();
+  },
+
+  async fetchPremiumIndex(inst, res, endTime, limit) {
+    const r: any = await client.getPremiumIndexPriceKline({
+      category: "linear",
+      symbol: inst.venueSymbol,
+      interval: INTERVAL[res] as any,
+      end: endTime - 1,
+      limit: Math.min(limit, 1000),
+    });
+    return (r.result.list as string[][]).map((k): SeriesPoint => ({ time: Number(k[0]), value: Number(k[4]) })).reverse();
+  },
 };

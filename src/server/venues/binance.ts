@@ -92,4 +92,46 @@ export const binance: VenueConnector = {
     } as any)) as any[];
     return rows.map((r): SeriesPoint => ({ time: Number(r.fundingTime), value: Number(r.fundingRate) }));
   },
+
+  // ---- charting history (added by the charting workstream) ----
+
+  async fetchLongShortRatio(inst, res, endTime, limit) {
+    const rows = (await client.getGlobalLongShortAccountRatio({
+      symbol: inst.venueSymbol,
+      period: (OI_PERIODS[res] ?? "1h") as any,
+      endTime: endTime - 1,
+      limit: Math.min(limit, 500),
+    } as any)) as any[];
+    return rows.map((r): SeriesPoint => ({ time: Number(r.timestamp), value: Number(r.longShortRatio) }));
+  },
+
+  async fetchIndexPrice(inst, res, endTime, limit) {
+    const rows = (await client.getIndexPriceKlines({
+      pair: inst.venueSymbol.replace(/_\d+$/, ""),
+      interval: res as any,
+      endTime: endTime - 1,
+      limit: Math.min(limit, 1500),
+    } as any)) as any[];
+    return rows.map((k): SeriesPoint => ({ time: Number(k[0]), value: Number(k[4]) }));
+  },
+
+  async fetchPremiumIndex(inst, res, endTime, limit) {
+    const rows = (await client.getPremiumIndexKlines({
+      symbol: inst.venueSymbol,
+      interval: res as any,
+      endTime: endTime - 1,
+      limit: Math.min(limit, 1500),
+    } as any)) as any[];
+    return rows.map((k): SeriesPoint => ({ time: Number(k[0]), value: Number(k[4]) }));
+  },
+
+  async fetchTakerBuyVolume(inst, res, endTime, limit) {
+    const rows = await client.getKlines({
+      symbol: inst.venueSymbol,
+      interval: res as any,
+      endTime: endTime - 1,
+      limit: Math.min(limit, 1500),
+    });
+    return rows.map((k): SeriesPoint => ({ time: Number(k[0]), value: Number(k[9]) }));
+  },
 };
