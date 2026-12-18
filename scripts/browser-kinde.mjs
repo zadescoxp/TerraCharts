@@ -82,7 +82,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const session = () => page.evaluate(() => fetch("/api/auth/get-session").then((r) => r.json()));
-  const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+  const signIn = page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }); // the dialog has one too
   const dialog = page.getByRole("dialog", { name: /TerraCharts/ });
 
   await page.goto(APP);
