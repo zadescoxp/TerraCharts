@@ -84,7 +84,7 @@ export default function OpenInterestPanel({ params, updateParams }: PanelProps<O
       </div>
 
       <div className="min-h-[160px] flex-1 px-1">
-        <SeriesChart series={series} format={(v) => fmtUsd(v)} emptyText={agg.error ?? (agg.loading ? "Backfilling open interest…" : "No OI history")} />
+        <SeriesChart series={series} format={(v) => fmtUsd(v)} loading={agg.loading && !agg.error} emptyText={agg.error ?? "No OI history"} />
       </div>
 
       <div className="shrink-0 border-t border-line px-3 py-2">
