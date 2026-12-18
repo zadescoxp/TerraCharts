@@ -24,8 +24,10 @@ try {
   for (const group of TOOL_GROUPS) {
     for (const tool of group.tools) {
       await page.keyboard.press("Escape");
-      await page.getByLabel(`More ${group.label.toLowerCase()} tools`, { exact: true }).first().click();
-      await page.getByRole("button", { name: tool.label, exact: true }).first().click();
+      if (group.tools.length > 1) {
+        await page.getByLabel(`More ${group.label.toLowerCase()} tools`, { exact: true }).first().click();
+        await page.getByRole("button", { name: tool.label, exact: true }).first().click();
+      } else await button(tool.label).click();
       const clicks = single.has(tool.id) ? 1 : triple.has(tool.id) ? 3 : 2;
       if (tool.id === "brush") {
         await page.mouse.move(320, 260);
@@ -56,7 +58,19 @@ try {
       console.log("PASS", tool.label, last.points.length);
     }
   }
+  // The pencil keeps writing, stroke after stroke, until Escape.
+  await page.keyboard.press("p");
+  for (const y of [420, 480]) {
+    await page.mouse.move(320, y);
+    await page.mouse.down();
+    await page.mouse.move(520, y + 30, { steps: 20 });
+    await page.mouse.up();
+    assert.equal((await drawings()).length, ++count);
+  }
+  await page.locator('button[aria-pressed="true"][title^="Pencil"]').waitFor();
   await page.keyboard.press("Escape");
+  await page.locator('button[aria-pressed="true"][title^="Cursor"]').waitFor();
+  console.log("PASS pencil writes several strokes");
   await button("Magnet: off").click();
   await button("Magnet: weak").click();
   await button("Magnet: strong").click();
