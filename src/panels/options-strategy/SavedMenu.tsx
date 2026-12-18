@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { FolderOpen, Trash2 } from "lucide-react";
 import { gate, useEntitlements } from "@/core/entitlements";
 import { listStrategies, removeStrategy, type SavedStrategy } from "@/options/client/strategies";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 const WIDTH = 260;
 
@@ -94,7 +95,7 @@ function List({ at, button, onOpen, close }: {
       className="fixed z-[90] max-h-[60vh] overflow-y-auto rounded-lg border border-line-strong bg-overlay p-1 text-[12px] shadow-2xl"
     >
       {error && <p role="alert" className="px-2 py-1.5 text-[11px] text-down">{error}</p>}
-      {!items && !error && <p className="px-2 py-1.5 text-[11px] text-faint">Loading…</p>}
+      {!items && !error && <div className="py-3"><LogoLoader size={28} label="Loading strategies" /></div>}
       {items?.length === 0 && <p className="px-2 py-1.5 text-[11px] text-faint">No saved strategies yet</p>}
       {items?.map((s) => (
         <div key={`${s.where}:${s.id}`} className="group flex items-center rounded-md hover:bg-white/5">
