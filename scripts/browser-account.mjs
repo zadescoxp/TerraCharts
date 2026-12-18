@@ -17,7 +17,7 @@ async function open() {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(url);
+  await page.goto(`${url}/terminal`);
   await page.locator("td.cursor-pointer").first().waitFor({ timeout: 60_000 });
   return { context, page, errors, dialog: page.getByRole("dialog", { name: /TerraCharts/ }) };
 }
