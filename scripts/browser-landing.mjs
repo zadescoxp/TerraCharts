@@ -63,6 +63,11 @@ try {
   await page.waitForFunction((y) => scrollY > y + 200, before);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
 
+  const source = "https://github.com/zadescoxp/TerraCharts";
+  for (const [area, name] of [["banner", "GitHub"], ["main", "View on GitHub"], ["contentinfo", "Source code"]])
+    assert.equal(await page.getByRole(area).getByRole("link", { name }).getAttribute("href"), source);
+  console.log("PASS the source code is linked");
+
   await page.getByRole("banner").getByRole("link", { name: "Open terminal" }).click();
   await page.waitForURL("**/terminal");
   await page.locator(".dv-groupview td.cursor-pointer").first().waitFor({ timeout: 60_000 });
