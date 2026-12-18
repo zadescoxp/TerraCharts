@@ -9,7 +9,7 @@ registerPanel<SmileParams>({
   title: "Volatility Smile",
   category: "options",
   icon: Spline,
-  description: "IV by strike, delta or moneyness per expiry; overlay expiries or compare venues.",
+  description: "Implied volatility across strikes",
   component: lazy(() => import("./SmilePanel")),
   defaultParams: { channel: "terra", x: "strike" },
   keywords: ["smile","skew","iv","implied volatility","strike","delta"],
