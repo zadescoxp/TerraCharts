@@ -24,8 +24,9 @@ export async function GET(req: NextRequest) {
   const now = Date.now();
   const int = (k: string, d: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(q.get(k) ?? d) || d));
   if (!/^[A-Z0-9]{2,10}$/.test(base)) return NextResponse.json({ error: "bad base" }, { status: 400 });
-  if (!(res in RESOLUTION_MS)) return NextResponse.json({ error: "bad res" }, { status: 400 });
+  if (!Object.hasOwn(RESOLUTION_MS, res)) return NextResponse.json({ error: "bad res" }, { status: 400 });
   const end = Number(q.get("end") ?? now + RESOLUTION_MS[res]);
+  if (!Number.isSafeInteger(end) || end <= 0) return NextResponse.json({ error: "bad end" }, { status: 400 });
   try {
     let body: unknown;
     let maxAge = 30;
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
         break;
       case "ohlc": {
         const instrument = q.get("instrument");
-        if (!instrument) return NextResponse.json({ error: "instrument required" }, { status: 400 });
+        if (!instrument || !/^(deribit|binance|okx):option:[A-Za-z0-9_.-]{1,100}$/.test(instrument)) return NextResponse.json({ error: "instrument required" }, { status: 400 });
         body = await optionOhlc(instrument, res, end, int("limit", 500, 10, 5000));
         break;
       }
