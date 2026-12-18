@@ -85,7 +85,7 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
 | Perp/futures instruments, klines, OI, funding | Binance USDM, Bybit linear, OKX swap/futures via Siebly SDKs; Deribit public API |
 | Live candles / trades / tickers | venue WebSockets from the browser (`src/data/live/`) |
 | Options chains, Greeks, IV, OI | **Deribit** (`get_book_summary_by_currency`, `ticker`), **Bybit** `getTickers({category:'option'})` (Siebly), **OKX** `opt-summary` (Siebly), **Binance** `eapi/v1/mark` (REST) |
-| Options history (backfill) | Deribit `get_volatility_index_data` (DVOL), `get_tradingview_chart_data` per option, `get_last_trades_by_currency_and_time` (flow); Bybit `getHistoricalVolatility`; our own SQLite snapshots of chain-level metrics (ATM IV, skew, GEX, P/C) taken on a schedule so they have history |
+| Options history (backfill) | Deribit `get_volatility_index_data` (DVOL), `get_tradingview_chart_data` per option, `get_last_trades_by_currency_and_time` (flow); Bybit `getPublicTradingHistory` (flow and option OHLC from recorded prints: every traded contract's last 1,000 at server start, then a base-wide poll every 2 min) and `getHistoricalVolatility`; our own SQLite snapshots of chain-level metrics (ATM IV, skew, GEX, P/C) taken on a schedule so they have history |
 
 ## Workstreams
 
