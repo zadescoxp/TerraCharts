@@ -9,6 +9,7 @@ const triple = new Set(["parallel", "priceChannel", "fibExt", "triangle", "curve
 const storageKey = "terra:drawings:v1:binance:perp:BTCUSDT";
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1024 } });
+  await page.addInitScript(() => localStorage.setItem("terra.dev.gates", "off"));
   const errors = [];
   page.on("pageerror", err => errors.push(err.message));
   const button = title => page.locator(`button[title^="${title}"]`).first();
