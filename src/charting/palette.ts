@@ -8,7 +8,7 @@ export const COLORS = {
   muted: "#8b8f98",
   faint: "#5a5e67",
   line: "rgba(255,255,255,0.07)",
-  terra: "#ff6a3d",
+  terra: "#1a7cff",
   teal: "#2ad4c4",
   violet: "#9b7bff",
   amber: "#f5b83d",
@@ -18,7 +18,7 @@ export const COLORS = {
 
 /** Swatches offered by the drawing / indicator style editors. */
 export const SWATCHES = [
-  "#ff6a3d", "#f5b83d", "#22c58b", "#2ad4c4", "#4c8dff", "#9b7bff", "#f4475f", "#e8e9ec", "#8b8f98",
+  "#1a7cff", "#f5b83d", "#22c58b", "#2ad4c4", "#4c8dff", "#9b7bff", "#f4475f", "#e8e9ec", "#8b8f98",
 ];
 
 export const FONT = "Host Grotesk, ui-sans-serif, system-ui";
