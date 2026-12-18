@@ -10,7 +10,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "node scripts/browser-indicators.mjs && node scripts/browser-drawings.mjs"
+    "test:browser": "node scripts/browser-indicators.mjs && node scripts/browser-drawings.mjs && node scripts/browser-terminal.mjs"
   },
   "dependencies": {
     "@siebly/hyperliquid-api": "^1.0.3",
