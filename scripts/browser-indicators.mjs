@@ -32,7 +32,7 @@ try {
       return fill.call(this, x, y, width, height);
     };
   });
-  await page.goto(process.env.TERRA_URL ?? "http://127.0.0.1:3300", { timeout: 45000 });
+  await page.goto(`${process.env.TERRA_URL ?? "http://127.0.0.1:3300"}/terminal`, { timeout: 45000 });
   await page.waitForFunction(() => window.chart?.getDataList().length >= 100, null, { timeout: 30000 });
   const open = () => page.locator('button[title="Indicators"]').first().click();
   await open();
