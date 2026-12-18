@@ -1,5 +1,5 @@
 // Sign-in limits and account-saved strategies. Creates an account, so run it only against a throwaway database:
-//   NEXT_PUBLIC_AUTH_GATES=on npm run build
+//   npm run build
 //   TERRACHARTS_DATA_DIR=$(mktemp -d) BETTER_AUTH_SECRET=... BETTER_AUTH_URL=http://127.0.0.1:3399 npx next start --port 3399
 //   TERRA_ACCOUNT_URL=http://127.0.0.1:3399 node scripts/browser-account.mjs
 import assert from "node:assert/strict";
@@ -37,18 +37,52 @@ async function authenticate(page, dialog, create) {
 
 try {
   const a = await open();
-  // Guests start at the three-window limit.
+  const blocked = async (copy) => {
+    await a.dialog.getByText(copy).waitFor();
+    await a.dialog.getByRole("button", { name: "Close" }).click();
+    await a.dialog.waitFor({ state: "hidden" });
+  };
   await menu(a.page, "Window", "Strategy Builder");
-  await a.dialog.getByText("Sign in to open more windows at once.").waitFor();
-  await a.page.keyboard.press("Escape");
-  await a.dialog.getByRole("button", { name: "Close" }).click({ timeout: 1000 }).catch(() => {});
-  await a.dialog.waitFor({ state: "hidden" });
+  await blocked("Sign in to use this window.");
+  await menu(a.page, "Window", "Chart"); // guests start with three windows
+  await blocked("Sign in to open more windows at once.");
   await menu(a.page, "Layout", "2 × 2 charts");
-  await a.dialog.getByText("Sign in to use grid layouts.").waitFor();
-  await a.dialog.getByRole("button", { name: "Close" }).click();
+  await blocked("Sign in to use grid layouts.");
+  await a.page.getByTitle("Create alert (A)").click();
+  await blocked("Sign in to create alerts.");
+  await a.page.getByTitle("Compare symbol").click();
+  await blocked("Sign in to compare symbols on one chart.");
+  const chart = await a.page.locator("canvas").first().boundingBox();
+  for (let i = 0; i < 3; i++) {
+    await a.page.keyboard.press("h");
+    await a.page.locator('button[aria-pressed="true"][title^="Horizontal line"]').waitFor();
+    await a.page.mouse.click(chart.x + 200 + i * 60, chart.y + 60 + i * 30);
+    await a.page.locator('button[aria-pressed="true"][title^="Cursor"]').waitFor();
+  }
+  await a.page.keyboard.press("h");
+  await blocked("Sign in to draw more on this chart.");
+  // A layout from before the limits: extra windows, indicators and comparisons are locked, not shown.
+  await a.page.evaluate(() => localStorage.setItem("terra.dev.gates", "off")); // ignored outside development
+  await a.context.addInitScript(() => {
+    if (sessionStorage.getItem("old-layout")) return;
+    sessionStorage.setItem("old-layout", "1");
+    const key = Object.keys(localStorage).find((k) => { try { const v = JSON.parse(localStorage[k]); return (v.layout ?? v).panels && (v.layout ?? v).grid; } catch { return false; } });
+    const saved = JSON.parse(localStorage[key]);
+    const panels = Object.values((saved.layout ?? saved).panels);
+    panels.find((p) => p.params.panelType === "chart").params.indicators = ["RSI", "MACD"].map((name) => ({ uid: `t_${name}`, name, pane: "sub" }));
+    panels.find((p) => p.params.panelType === "options-chain").params.panelType = "options-gex";
+    localStorage[key] = JSON.stringify(saved);
+  });
+  await a.page.reload();
+  await a.page.getByText("This window needs a free account.").waitFor();
+  await a.page.getByRole("button", { name: /^Indicators\s*1$/ }).waitFor();
+  await a.page.getByRole("button", { name: "Sign in to open" }).click();
+  await blocked("Sign in to use this window.");
   console.log("PASS guest limits prompt for sign-in");
 
   await authenticate(a.page, a.dialog, true);
+  await a.page.getByText("This window needs a free account.").waitFor({ state: "detached" });
+  console.log("PASS signing in unlocks the window in place");
   await menu(a.page, "Window", "Strategy Builder");
   const presets = a.page.locator("select", { has: a.page.locator("option", { hasText: "Presets…" }) });
   await presets.selectOption("straddle");
@@ -82,6 +116,20 @@ try {
   await settings(a.page).getByLabel("Display name").press("Enter");
   assert.equal((await settingsSaved).status(), 200);
   assert.deepEqual(a.errors, []);
+
+  // A session check that fails must not lock out someone who is signed in.
+  await a.context.route("**/api/auth/get-session*", (r) => r.abort());
+  const failed = a.page.waitForEvent("requestfailed", (r) => r.url().includes("get-session"));
+  await a.page.reload();
+  await failed;
+  await a.page.waitForTimeout(1500);
+  await presets.waitFor();
+  assert.equal(await a.page.getByText("This window needs a free account.").count(), 0);
+  await a.context.unroute("**/api/auth/get-session*");
+  await a.page.reload();
+  await a.page.getByRole("button", { name: "Ada L" }).waitFor();
+  assert.deepEqual(a.errors, []);
+  console.log("PASS a failed session check locks nothing");
 
   const b = await open(); // a second device
   await authenticate(b.page, b.dialog, false);
