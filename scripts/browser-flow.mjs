@@ -14,7 +14,7 @@ async function openFlow(setup) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await setup?.(page);
-  await page.goto(url);
+  await page.goto(`${url}/terminal`);
   await page.locator("td.cursor-pointer").first().waitFor({ timeout: 60_000 });
   await page.getByRole("button", { name: "Window", exact: true }).click();
   await page.getByRole("button", { name: "Options Flow", exact: true }).click();
