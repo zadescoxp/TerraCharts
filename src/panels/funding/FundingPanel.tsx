@@ -145,7 +145,7 @@ export default function FundingPanel({ params, updateParams }: PanelProps<Fundin
           {loading && <span className="text-faint">loading…</span>}
         </div>
         <div className="min-h-0 flex-1 px-1">
-          <SeriesChart series={series} format={fmt} emptyText={loading ? "Backfilling funding history…" : "No funding history"} />
+          <SeriesChart series={series} format={fmt} loading={loading} emptyText="No funding history" />
         </div>
       </div>
 
