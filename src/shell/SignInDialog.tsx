@@ -157,7 +157,7 @@ function SignInBody({ prompt, failed }: { prompt: NonNullable<ReturnType<typeof 
           <X size={16} />
         </button>
 
-        <LogoMark size={28} className="mb-4" />
+        <LogoMark size={64} className="-ml-1.5 mb-3" />
         <h2 id="signin-title" className="text-lg font-semibold">
           {tab === "signin" ? "Sign in to TerraCharts" : "Create your TerraCharts account"}
         </h2>
