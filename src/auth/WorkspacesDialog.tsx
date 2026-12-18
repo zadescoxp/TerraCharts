@@ -13,6 +13,7 @@ import {
   workspaceErrorMessage,
   type WorkspacesDialogMode,
 } from "./workspaces";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 const ago = (t: number) => {
   const s = Math.round((Date.now() - t) / 1000);
@@ -166,8 +167,8 @@ function WorkspacesBody({ dialog }: { dialog: WorkspacesDialogMode }) {
             </div>
             <div className="max-h-[360px] overflow-y-auto p-1.5">
               {!loaded && (
-                <div className="flex items-center justify-center gap-2 py-8 text-[13px] text-faint">
-                  <Loader2 size={14} className="animate-spin" /> Loading…
+                <div className="py-8">
+                  <LogoLoader size={36} label="Loading workspaces" />
                 </div>
               )}
               {loaded && !filtered.length && (
