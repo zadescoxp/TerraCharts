@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useEntitlements } from "@/core/entitlements";
 import { prefsApi } from "@/auth/client";
 import type { BackfillResponse, SeriesPoint, Venue } from "@/core/types";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 /** Shared helpers for the markets panels (market watch, screener, funding, basis, OI). */
 
@@ -198,11 +199,13 @@ export function SeriesChart({
   format = (v) => v.toFixed(2),
   height,
   emptyText = "No history",
+  loading,
 }: {
   series: ChartSeries[];
   format?: (v: number) => string;
   height?: number;
   emptyText?: string;
+  loading?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 400, h: height ?? 200 });
@@ -259,7 +262,9 @@ export function SeriesChart({
 
   return (
     <div ref={ref} className="relative h-full w-full" style={height ? { height } : undefined}>
-      {empty ? (
+      {empty && loading ? (
+        <LogoLoader label="Loading history" />
+      ) : empty ? (
         <div className="flex h-full items-center justify-center text-xs text-faint">{emptyText}</div>
       ) : (
         <svg width={W} height={H} onMouseMove={onMove} onMouseLeave={() => setHover(null)} className="block select-none">
