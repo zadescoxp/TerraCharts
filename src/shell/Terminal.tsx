@@ -4,6 +4,7 @@ import { useCallback, useEffect } from "react";
 import { DockviewReact, type DockviewReadyEvent } from "dockview-react";
 import "@/panels";
 import { useWorkspace, openPanel } from "@/core/workspace";
+import { usePhone } from "@/core/phone";
 import { registerCommand } from "@/core/commands";
 import { listPanels } from "@/core/panels";
 import { gate } from "@/core/entitlements";
@@ -17,18 +18,20 @@ import { SignInDialog } from "./SignInDialog";
 import { SettingsDialog } from "./SettingsDialog";
 import { Alerts } from "@/alerts/ui";
 import { usePalette } from "./palette";
-import { LAYOUT_KEY } from "./layoutKey";
+import { layoutKey } from "./layoutKey";
+import { PhoneBar } from "./PhoneBar";
 import { applyDefaultLayout, applyGridPreset, GRID_PRESETS } from "./layouts";
 
 const components = { host: PanelHost };
 
 export function Terminal() {
   const setApi = useWorkspace((s) => s.setApi);
+  const phone = usePhone();
 
   const onReady = useCallback(
     (e: DockviewReadyEvent) => {
       setApi(e.api);
-      const saved = typeof window !== "undefined" ? localStorage.getItem(LAYOUT_KEY) : null;
+      const saved = typeof window !== "undefined" ? localStorage.getItem(layoutKey()) : null;
       let restored = false;
       if (saved) {
         try {
@@ -49,11 +52,12 @@ export function Terminal() {
   useEffect(() => {
     if (!api) return;
     // Autosave the working layout locally (named/synced workspaces are gated).
+    const key = layoutKey();
     let t: ReturnType<typeof setTimeout>;
     const save = () => {
       clearTimeout(t);
       try {
-        localStorage.setItem(LAYOUT_KEY, JSON.stringify(takeSnapshot(api)));
+        localStorage.setItem(key, JSON.stringify(takeSnapshot(api)));
       } catch { /* storage disabled or full */ }
     };
     const schedule = () => {
@@ -101,7 +105,7 @@ export function Terminal() {
       }),
     );
     offs.push(
-      ...GRID_PRESETS.map((g) =>
+      ...(phone ? [] : GRID_PRESETS).map((g) =>
         registerCommand({
           id: `layout.grid.${g.id}`,
           group: "Layout",
@@ -125,13 +129,15 @@ export function Terminal() {
     );
     loadInstruments().catch(() => {});
     return () => offs.forEach((o) => o());
-  }, []);
+  }, [phone]);
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col phone:h-dvh phone:pl-[env(safe-area-inset-left)] phone:pr-[env(safe-area-inset-right)]">
       <TopBar />
-      <div className="relative min-h-0 flex-1 px-2">
+      <div className="relative min-h-0 flex-1 px-2 phone:px-0">
         <DockviewReact
+          // Phones and wider screens keep separate layouts, so crossing over starts afresh.
+          key={phone ? "phone" : "wide"}
           className="dockview-theme-terra h-full"
           components={components}
           onReady={onReady}
@@ -139,6 +145,7 @@ export function Terminal() {
         />
       </div>
       <StatusBar />
+      {phone && <PhoneBar />}
       <CommandPalette />
       <SignInDialog />
       <SettingsDialog />
