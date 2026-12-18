@@ -100,7 +100,7 @@ try {
     }
     await remove();
   }
-  if (!names.includes("LIQ")) console.warn("LIQ not in the catalog.");
+  assert(names.includes("LIQ"), "Liquidations missing from the catalog");
   console.log(names.length, "entries tested", { unavailable, failures });
   assert.deepEqual(failures, []);
   assert.deepEqual(unavailable, [], "Indicators missing feed data");
