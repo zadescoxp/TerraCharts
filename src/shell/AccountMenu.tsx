@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useEntitlements } from "@/core/entitlements";
 import { registerCommand } from "@/core/commands";
-import { authClient } from "@/auth/client";
+import { authClient, returnedFromKinde, signOut } from "@/auth/client";
 import { onSessionUser, resolveOffer, useSyncOffer } from "@/auth/workspaceSync";
 import {
   openWorkspace,
@@ -44,7 +44,8 @@ function useSessionSync() {
 
   useEffect(() => {
     if (isPending) return;
-    const interactive = resolved.current; // first resolution = page load
+    // Signed in during this visit, in the page or on Kinde: ask before replacing the layout.
+    const interactive = resolved.current || returnedFromKinde();
     resolved.current = true;
     void onSessionUser(id ?? null, interactive);
     if (id) void refreshWorkspaces();
@@ -97,7 +98,7 @@ function useAccountCommands(signedIn: boolean) {
             group: "Account",
             title: "Sign out",
             icon: LogOut,
-            run: () => void authClient.signOut(),
+            run: () => void signOut().catch(() => {}),
           })
         : registerCommand({
             id: "account.signin",
@@ -163,7 +164,7 @@ function SyncOfferToast() {
         </button>
         <button
           onClick={() => void resolveOffer(true)}
-          className="h-7 rounded-md bg-accent-gradient px-2.5 text-[12px] font-semibold text-white"
+          className="h-7 rounded-md btn-primary px-2.5 text-[12px] font-semibold text-white"
         >
           Load synced layout
         </button>
@@ -206,7 +207,7 @@ export function AccountMenu() {
       <>
         <button
           onClick={() => openPrompt("manual")}
-          className="h-8 rounded-lg bg-accent-gradient px-3.5 text-[13px] font-semibold text-white"
+          className="h-8 rounded-lg btn-primary px-3.5 text-[13px] font-semibold text-white"
         >
           Sign in
         </button>
@@ -231,7 +232,7 @@ export function AccountMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-9 z-50 w-72 rounded-xl border border-line bg-overlay/95 p-1.5 shadow-2xl backdrop-blur"
+          className="absolute right-0 top-9 z-50 w-72 sheet p-1.5"
         >
           <div className="flex items-center gap-2.5 px-2.5 py-2">
             <Avatar name={user?.name} image={user?.image} size={32} />
@@ -251,7 +252,7 @@ export function AccountMenu() {
             {syncStatus === "error" ? "Layout sync failed — reload to reconnect" : "Layout syncs across devices"}
           </div>
           <div className="my-1 h-px bg-line" />
-          <div className="px-2.5 pb-1 pt-1.5 text-[11px] uppercase tracking-wider text-faint">Saved workspaces</div>
+          <div className="px-2.5 pb-1 pt-1.5 text-[12px] text-faint">Saved workspaces</div>
           {list.length === 0 && <div className="px-2.5 py-1.5 text-[12px] text-faint">None yet</div>}
           {list.slice(0, 6).map((w) => (
             <button
@@ -292,7 +293,7 @@ export function AccountMenu() {
             icon={signingOut ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} className="text-muted" />}
             onClick={async () => {
               setSigningOut(true);
-              await authClient.signOut();
+              await signOut().catch(() => {});
               setSigningOut(false);
               close();
             }}
