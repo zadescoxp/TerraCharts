@@ -9,7 +9,7 @@ registerPanel<StrategyParams>({
   title: "Strategy Builder",
   category: "options",
   icon: Calculator,
-  description: "Multi-leg option strategies: payoff at expiry and today, greeks, presets.",
+  description: "Payoff and Greeks for multi-leg trades",
   component: lazy(() => import("./StrategyPanel")),
   defaultParams: { channel: "terra", legs: [] },
   keywords: ["strategy","payoff","builder","straddle","spread","condor","legs"],
