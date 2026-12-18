@@ -2,10 +2,20 @@
  * Brand shapes as outlines, so the logo never waits for a font.
  * The mark is three isometric folds climbing like a chart, in a 100 × 100 box:
  * FRONTS are the lit columns, FOLDS the arms that bend away to the right, and
- * RIDGE follows their tops. The same shapes are in app/icon.svg.
+ * RIDGE follows their tops.
+ *
+ * The mark is thermal: red columns, folds cooling to yellow, and bands of falling
+ * heat around them. Run scripts/brand-images.mjs after changing any of this.
  */
-export const FRONT_COLOR = "#7db4ff";
-export const FOLD_COLOR = "#1a6dff";
+export const HOT = "#f5200c";
+/** Along the folds, left to right. */
+export const FOLD_HEAT = ["#ff7512", "#ffb414", "#faed21"] as const;
+/** Heat around the mark, coldest first: how far it reaches, and its colour. */
+export const BANDS: readonly (readonly [number, string])[] = [
+  [7, "#0b1e78"], [5.8, "#1547f0"], [4.6, "#119fee"], [3.6, "#16c9c0"], [2.6, "#2bd568"], [1.7, "#c9e32a"], [0.8, "#ffb414"],
+];
+/** The same for small sizes, where seven bands would blur together. */
+export const SMALL_BANDS: typeof BANDS = [[4.2, "#1a6dff"], [2.4, "#12bdf0"], [1.1, "#faed21"]];
 export const FRONTS = [
   "M0 56.7L16.7 47.1L16.7 95.9L0 86.3Z",
   "M33.3 35.2L50 25.6L50 95.9L33.3 86.3Z",
