@@ -39,7 +39,7 @@ function PaletteContent() {
   const groups = mode === "all" ? [...new Set(commands.map((c) => c.group))] : [];
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-start justify-center bg-black/50 pt-[12vh] backdrop-blur-[2px]" onMouseDown={hide}>
+    <div className="fixed inset-0 z-[110] flex items-start justify-center bg-black/50 pt-[12vh] phone:pt-3 backdrop-blur-[2px]" onMouseDown={hide}>
       <Command
         label="Command palette"
         shouldFilter={false}
@@ -58,7 +58,7 @@ function PaletteContent() {
           placeholder={mode === "instrument" ? "Search futures, perps, US stock perps…" : "Search markets, panels, commands…"}
           className="h-13 w-full border-b border-line bg-transparent px-4 text-[15px] outline-none placeholder:text-faint"
         />
-        <Command.List className="max-h-[420px] overflow-y-auto py-2">
+        <Command.List className="max-h-[420px] overflow-y-auto py-2 phone:max-h-[calc(100dvh-6rem)] phone:overscroll-contain">
           <Command.Empty className="px-4 py-6 text-center text-sm text-faint">
             {all.length ? "No results" : <LogoLoader size={36} label="Loading markets" />}
           </Command.Empty>
@@ -77,7 +77,7 @@ function PaletteContent() {
                   {i.assetClass === "us-stock" && (
                     <span className="rounded bg-violet/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet">US STOCK</span>
                   )}
-                  <span className="num text-faint">{i.venueSymbol}</span>
+                  <span className="num text-faint phone:hidden">{i.venueSymbol}</span>
                   <span className="ml-auto flex items-center gap-1.5 text-[12px] capitalize text-muted">
                     <VenueLogo venue={i.venue} size={13} />
                     {i.dex ? `${i.venue} · ${i.dex}` : i.venue}
