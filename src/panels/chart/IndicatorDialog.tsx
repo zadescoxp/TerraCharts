@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Eye, EyeOff, Lock, Search, Settings2, X } from "lucide-react";
-import { ANON_LIMITS, useEntitlements } from "@/core/entitlements";
+import { ANON_LIMITS, GATES_ENABLED, useEntitlements } from "@/core/entitlements";
 import { INDICATORS, INDICATOR_BY_NAME, type IndicatorCategory } from "@/charting/catalog";
 import type { IndicatorState } from "./types";
 import { Modal, cx } from "./ui";
@@ -31,7 +31,7 @@ export function IndicatorDialog({
   const [cat, setCat] = useState<(typeof CATS)[number]>("All");
   const signedIn = useEntitlements((s) => s.signedIn);
   const counted = active.filter((i) => !INDICATOR_BY_NAME[i.name]?.free).length;
-  const atLimit = !signedIn && counted >= ANON_LIMITS.indicatorsPerChart;
+  const atLimit = GATES_ENABLED && !signedIn && counted >= ANON_LIMITS.indicatorsPerChart;
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
