@@ -9,7 +9,7 @@ registerPanel<ChartParams>({
   title: "Chart",
   category: "charts",
   icon: CandlestickChart,
-  description: "Pro chart: drawing tools, 40+ indicators incl. backfilled OI / funding / CVD, compare, Heikin Ashi.",
+  description: "Candles, 31 drawing tools and 45 indicators",
   component: lazy(() => import("./ChartPanel")),
   defaultParams: { channel: "terra", resolution: "1h" },
   keywords: ["candles", "price", "tradingview", "kline", "indicators", "drawing"],
