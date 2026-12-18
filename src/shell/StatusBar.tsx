@@ -81,13 +81,13 @@ export function StatusBar() {
               : ["bg-faint", "No live markets open"];
 
   return (
-    <footer className="flex h-7 shrink-0 items-center gap-5 px-4 text-[11px] text-muted">
+    <footer className={`${tone === "bg-up" || tone === "bg-faint" ? "phone:hidden" : ""} flex h-7 shrink-0 items-center gap-5 px-4 text-[11px] text-muted`}>
       <span role="status" className="flex items-center gap-1.5">
         <span className={`size-1.5 rounded-full ${tone}`} />
         {text}
       </span>
-      <span className="num text-faint">{count.toLocaleString()} markets</span>
-      <span className="num ml-auto text-faint">{now.toLocaleTimeString("en-GB", { timeZone: zoneOf(zone) })} {zone === "UTC" ? "UTC" : zone === "local" ? "local" : zoneLabel(zone)}</span>
+      <span className="num text-faint phone:hidden">{count.toLocaleString()} markets</span>
+      <span className="num ml-auto text-faint phone:hidden">{now.toLocaleTimeString("en-GB", { timeZone: zoneOf(zone) })} {zone === "UTC" ? "UTC" : zone === "local" ? "local" : zoneLabel(zone)}</span>
     </footer>
   );
 }
