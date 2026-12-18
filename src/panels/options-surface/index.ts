@@ -9,7 +9,7 @@ registerPanel<SurfaceParams>({
   title: "Vol Surface",
   category: "options",
   icon: Grid3x3,
-  description: "Implied vol surface strike × expiry as a heatmap or rotatable 3D mesh.",
+  description: "Volatility by strike and expiry, in 3D",
   component: lazy(() => import("./VolSurfacePanel")),
   defaultParams: { channel: "terra", view: "heatmap", width: 0.4 },
   keywords: ["surface","heatmap","3d","iv","volatility"],
