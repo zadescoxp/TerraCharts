@@ -1,6 +1,7 @@
 import "server-only";
 import { RESOLUTION_MS, type BackfillResponse, type Candle, type Instrument, type Resolution, type Venue } from "../../core/types";
 import { db } from "../db";
+import { withTimeout } from "../timeout";
 import { CONNECTORS, resolveInstrument } from "../venues";
 
 // These venues alias unsupported intervals to a different granularity.
@@ -12,6 +13,41 @@ const ROLLUPS: Partial<Record<Venue, Partial<Record<Resolution, Resolution>>>> =
   bitget: { "2h": "1h" },
 };
 
+const LIVE_MEMO_MS = 2_000;
+const requests = new Map<string, Promise<BackfillResponse<Candle>>>();
+
+/**
+ * Many charts on one market share a single venue request: identical requests
+ * in flight are joined, and a live page is reused for two seconds. Without
+ * this every viewer costs a venue call, which ends in a rate-limit ban.
+ */
+export function backfillKlines(
+  instrumentId: string,
+  res: Resolution,
+  endTime: number,
+  limit: number,
+): Promise<BackfillResponse<Candle>> {
+  const live = endTime > Date.now();
+  const key = `${instrumentId}|${res}|${live ? "live" : endTime}|${limit}`;
+  const running = requests.get(key);
+  if (running) return running;
+  const request = loadKlines(instrumentId, res, endTime, limit);
+  requests.set(key, request);
+  const forget = () => void (requests.get(key) === request && requests.delete(key));
+  request.then(() => (live ? setTimeout(forget, LIVE_MEMO_MS) : forget()), forget);
+  return request;
+}
+
+/** A bar a chart can draw: finite, positive prices, with the body inside the range. */
+export function validCandle(c: Candle): boolean {
+  return (
+    Number.isSafeInteger(c.time) &&
+    [c.open, c.high, c.low, c.close].every((v) => Number.isFinite(v) && v > 0) &&
+    c.high >= Math.max(c.open, c.close) && c.low <= Math.min(c.open, c.close) &&
+    Number.isFinite(c.volume) && c.volume >= 0
+  );
+}
+
 /**
  * Candle backfill with a read-through SQLite cache.
  *
@@ -20,7 +56,7 @@ const ROLLUPS: Partial<Record<Venue, Partial<Record<Resolution, Resolution>>>> =
  * - Otherwise the venue is paged until `limit` bars are collected or history runs out,
  *   and everything fetched is upserted.
  */
-export async function backfillKlines(
+async function loadKlines(
   instrumentId: string,
   res: Resolution,
   endTime: number,
@@ -100,12 +136,12 @@ async function nativeKlines(
   let cursor = end;
   let exhausted = false;
   for (let page = 0; page < 64 && fresh.size < limit; page++) {
-    const batch = await conn.fetchKlines(inst, res, cursor, Math.min(conn.maxKlines, limit - fresh.size));
+    const batch = await withTimeout(conn.fetchKlines(inst, res, cursor, Math.min(conn.maxKlines, limit - fresh.size)), 15_000, inst.venue);
     let oldest = cursor;
     for (const bar of batch) {
       if (!Number.isSafeInteger(bar.time) || bar.time >= cursor) continue;
-      fresh.set(bar.time, bar);
       oldest = Math.min(oldest, bar.time);
+      if (validCandle(bar)) fresh.set(bar.time, bar);
     }
     if (oldest === cursor) {
       exhausted = true;
@@ -114,16 +150,21 @@ async function nativeKlines(
     cursor = oldest;
   }
 
-  const ins = db().prepare(
-    `INSERT OR REPLACE INTO candles (instrument, res, time, open, high, low, close, volume, turnover)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
-  db().transaction((list: Iterable<Candle>) => {
-    for (const c of list) {
-      if (c.time > closedThrough) continue; // never persist the live bar
-      ins.run(instrumentId, res, c.time, c.open, c.high, c.low, c.close, c.volume, c.turnover ?? null);
-    }
-  })(fresh.values());
+  try {
+    const ins = db().prepare(
+      `INSERT OR REPLACE INTO candles (instrument, res, time, open, high, low, close, volume, turnover)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    db().transaction((list: Iterable<Candle>) => {
+      for (const c of list) {
+        if (c.time > closedThrough) continue; // never persist the live bar
+        ins.run(instrumentId, res, c.time, c.open, c.high, c.low, c.close, c.volume, c.turnover ?? null);
+      }
+    })(fresh.values());
+  } catch (e) {
+    // A full or locked disk must not withhold bars we already have.
+    console.error("[klines] cache write:", (e as Error).message);
+  }
 
   // Preserve closed bars that have since fallen outside venue retention.
   const merged = new Map(rows.map((bar) => [bar.time, bar]));
