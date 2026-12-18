@@ -16,7 +16,8 @@ import { ADAPTERS } from "./adapters";
  * - App-level heartbeats per venue (Binance pings at protocol level).
  */
 
-export type LiveEvent = { kline?: Candle; ticker?: Partial<MarketTicker> };
+/** `gap`: the socket dropped and is back, so updates may have been missed. */
+export type LiveEvent = { kline?: Candle; ticker?: Partial<MarketTicker>; gap?: true };
 export type LiveHandler = (e: LiveEvent) => void;
 export type TopicType = "kline" | "ticker";
 
@@ -51,6 +52,7 @@ export type ConnStatus = "idle" | "connecting" | "open" | "closed";
 const IDLE_CLOSE_MS = 15_000;
 const UNSUB_GRACE_MS = 2_500;
 const SILENT_RECONNECT_MS = 45_000;
+const SILENT_START_MS = 15_000;
 
 interface Topic {
   spec: TopicSpec;
@@ -62,11 +64,15 @@ class Connection {
   private ws: WebSocket | null = null;
   private topics = new Map<string, Topic>();
   private retry = 0;
+  private dropped = false;
   private pingTimer?: ReturnType<typeof setInterval>;
   private watchdog?: ReturnType<typeof setInterval>;
   private idleTimer?: ReturnType<typeof setTimeout>;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private lastMsg = 0;
+  /** When this socket opened, and whether it has delivered any market data since. */
+  private openedAt = 0;
+  private delivered = false;
   status: ConnStatus = "idle";
 
   constructor(
@@ -118,12 +124,17 @@ class Connection {
     ws.onopen = () => {
       this.retry = 0;
       this.status = "open";
-      this.lastMsg = Date.now();
+      this.lastMsg = this.openedAt = Date.now();
+      this.delivered = false;
       const args = [...this.topics.values()].flatMap((t) => t.spec.args);
       const n = this.adapter.batch ?? 50;
       for (let i = 0; i < args.length; i += n) this.send(this.adapter.subscribe(args.slice(i, i + n)));
       const ping = this.adapter.ping;
       if (ping) this.pingTimer = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send(ping.msg()), ping.everyMs);
+      if (this.dropped) {
+        this.dropped = false;
+        for (const t of this.topics.values()) for (const h of t.handlers) h({ gap: true });
+      }
       this.watchdog = setInterval(() => {
         if (this.topics.size && Date.now() - this.lastMsg > SILENT_RECONNECT_MS) ws.close();
       }, 10_000);
@@ -143,6 +154,7 @@ class Connection {
       } catch {
         return;
       }
+      if (parsed.length) this.delivered = true;
       for (const p of parsed) {
         const t = this.topics.get(p.key);
         if (!t) continue;
@@ -159,6 +171,7 @@ class Connection {
       clearInterval(this.pingTimer);
       clearInterval(this.watchdog);
       if (this.ws === ws) this.ws = null;
+      if (this.status === "open") this.dropped = true;
       this.status = "closed";
       if (!this.topics.size) return;
       const delay = Math.min(20_000, 500 * 2 ** this.retry++) * (0.75 + Math.random() * 0.5);
@@ -179,6 +192,15 @@ class Connection {
     this.ws = null;
     this.status = "idle";
     ws?.close();
+  }
+
+  /** Connected and subscribed, but nothing arrives: a moved or blocked feed. */
+  get silent() {
+    return this.status === "open" && !this.delivered && Date.now() - this.openedAt > SILENT_START_MS;
+  }
+
+  get receiving() {
+    return this.status === "open" && this.delivered;
   }
 
   get topicCount() {
@@ -214,7 +236,7 @@ export function canStream(inst: Instrument, type: TopicType, res?: Resolution) {
 
 /** Debug / status bar: open connections and their topic counts. */
 export function liveStats() {
-  return [...conns.values()].map((c) => ({ id: c.id, status: c.status, topics: c.topicCount, keys: c.topicKeys }));
+  return [...conns.values()].map((c) => ({ id: c.id, status: c.status, silent: c.silent, receiving: c.receiving, topics: c.topicCount, keys: c.topicKeys }));
 }
 
 // Debug handle: `__terraLive()` in the console lists sockets and topic counts.
