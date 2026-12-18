@@ -12,12 +12,15 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@siebly/hyperliquid-api": "^1.0.3",
     "better-auth": "^1.7.30",
     "better-sqlite3": "^13.2.0",
     "binance": "^3.7.0",
+    "bitget-api": "^3.2.8",
     "bybit-api": "^4.9.0",
     "cmdk": "^1.1.1",
     "dockview-react": "^8.11.1",
+    "gateio-api": "^1.6.9",
     "klinecharts": "^10.1.1",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",

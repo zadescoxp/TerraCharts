@@ -2,16 +2,12 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Command } from "cmdk";
-import { CandlestickChart } from "lucide-react";
 import { listCommands, subscribeCommands } from "@/core/commands";
 import { useWorkspace, openPanel } from "@/core/workspace";
 import { searchInstruments } from "@/data/instruments";
 import type { Instrument } from "@/core/types";
+import { AssetLogo, VenueLogo } from "@/data/logos";
 import { usePalette } from "./palette";
-
-const VENUE_TINT: Record<string, string> = {
-  binance: "#f0b90b", bybit: "#f7a600", okx: "#e8e9ec", deribit: "#2ad4c4", hyperliquid: "#97fce4",
-};
 
 export function CommandPalette() {
   const { open, mode, onPick, kinds, hide } = usePalette();
@@ -67,16 +63,20 @@ export function CommandPalette() {
             <Command.Group heading="Markets">
               {hits.map((i) => (
                 <Command.Item key={i.id} value={i.id} onSelect={() => pick(i)}>
-                  <CandlestickChart size={15} className="text-muted" />
-                  <span className="font-medium">{i.base}</span>
-                  <span className="text-muted">{i.kind === "perp" ? "Perpetual" : i.kind === "future" ? "Future" : i.kind}</span>
+                  <AssetLogo inst={i} size={18} />
+                  <span className="font-medium">{i.kind === "future" ? i.label : i.base}</span>
+                  {i.name && <span className="max-w-[140px] truncate text-muted">{i.name}</span>}
+                  <span className="text-faint">{i.kind === "perp" ? "Perp" : i.kind === "future" ? "Future" : i.kind}</span>
+                  {i.assetClass === "commodity" && (
+                    <span className="rounded bg-amber/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber">CMDTY</span>
+                  )}
                   {i.assetClass === "us-stock" && (
                     <span className="rounded bg-violet/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet">US STOCK</span>
                   )}
                   <span className="num text-faint">{i.venueSymbol}</span>
                   <span className="ml-auto flex items-center gap-1.5 text-[12px] capitalize text-muted">
-                    <span className="size-1.5 rounded-full" style={{ background: VENUE_TINT[i.venue] ?? "#888" }} />
-                    {i.venue}
+                    <VenueLogo venue={i.venue} size={13} />
+                    {i.dex ? `${i.venue} · ${i.dex}` : i.venue}
                   </span>
                 </Command.Item>
               ))}

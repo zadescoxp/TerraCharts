@@ -8,10 +8,15 @@
 import "./chart";
 
 // futures & perps
+import "./basis";
+import "./funding";
+import "./open-interest";
+import "./screener";
 
 // options
 
 // market
+import "./market-watch";
 
 // tools
 import "./welcome";

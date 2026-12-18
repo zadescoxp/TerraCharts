@@ -43,6 +43,40 @@ export interface Instrument {
   pricePrecision: number;
   /** Display label, e.g. "BTC-PERP · Binance". */
   label: string;
+  /** Human name of the underlying ("NVIDIA", "Bitcoin"), when known. Added by markets. */
+  name?: string;
+  /** Logo URL under /logos, when one is bundled. */
+  logo?: string;
+  /** Extra search terms ("nvidia", "google", "gold"). */
+  aliases?: string[];
+  /** Sub-market on a venue, e.g. a Hyperliquid HIP-3 builder dex ("xyz"). */
+  dex?: string;
+  /** Contract value in base units per contract (Gate, OKX); 1 when sizes are in base. */
+  contractSize?: number;
+}
+
+/**
+ * Live/snapshot market stats for one perp or future (markets workstream).
+ * Prices in quote; `volume24h` and `openInterest` in USD notional.
+ */
+export interface MarketTicker {
+  instrumentId: string;
+  last: number;
+  mark?: number;
+  index?: number;
+  /** 24h change as a fraction (0.012 = +1.2%). */
+  change24h?: number;
+  high24h?: number;
+  low24h?: number;
+  /** 24h quote volume (USD). */
+  volume24h?: number;
+  /** Open interest notional (USD). */
+  openInterest?: number;
+  /** Current/predicted funding rate per interval, as a fraction. */
+  funding?: number;
+  fundingIntervalH?: number;
+  nextFundingTime?: number;
+  time: number;
 }
 
 /** Resolution codes shared by API routes and the chart. */
