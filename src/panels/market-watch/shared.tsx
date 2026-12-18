@@ -104,9 +104,41 @@ export function getFavs(): string[] {
   }
 }
 
-export function setFavs(ids: string[]) {
+function setLocalFavs(ids: string[]) {
   localStorage.setItem(FAV_KEY, JSON.stringify(ids));
   favListeners.forEach((l) => l());
+}
+
+export function setFavs(ids: string[]) {
+  setLocalFavs(ids);
+  pushFavs(ids);
+}
+
+/*
+ * Account sync: signed-in users keep the watchlist in /api/user/prefs/watchlist.
+ * localStorage stays the source for anonymous users; any non-OK answer
+ * (401 signed out, 404 not set or route missing) leaves it untouched.
+ */
+const PREF_URL = "/api/user/prefs/markets.watchlist";
+let pushTimer: ReturnType<typeof setTimeout> | undefined;
+function pushFavs(ids: string[]) {
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    fetch(PREF_URL, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value: ids }) }).catch(() => {});
+  }, 800);
+}
+
+let pulled = false;
+function pullFavs() {
+  if (pulled) return;
+  pulled = true;
+  fetch(PREF_URL)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((p: { value?: unknown } | null) => {
+      const v = p?.value;
+      if (Array.isArray(v) && v.every((x) => typeof x === "string")) setLocalFavs(v as string[]);
+    })
+    .catch(() => {});
 }
 
 export function toggleFav(id: string) {
@@ -119,6 +151,7 @@ export function useFavs() {
   useEffect(() => {
     const l = () => set(getFavs());
     l();
+    pullFavs();
     favListeners.add(l);
     window.addEventListener("storage", l);
     return () => {
