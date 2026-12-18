@@ -105,7 +105,9 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
   `text-muted`, `text-up`, `text-down`, `text-terra` ...). Numbers use `.num`
   (tabular). No new fonts. Labels are
   sentence case. `.sheet` is the menu and dialog surface, `.btn-primary` the one
-  main action. The gradient is reserved for the logo.
+  main action. Thermal
+  colours are for the brand only: logo, loading screens, icons and landing page.
+  After changing the logo in `src/shell/brand.ts`, run `scripts/brand-images.mjs`.
 
 ## Data sources
 
