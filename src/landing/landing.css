@@ -30,6 +30,9 @@ body:has(.landing) {
   background: rgb(5 7 12 / 0.86);
   backdrop-filter: blur(14px);
 }
+.landing-links { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 600; }
+.landing-links > a:first-child { padding: 8px 0; color: #d5dcea; }
+.landing-links > a:first-child:hover, .landing-foot a:hover { color: #fff; }
 .landing-open {
   display: flex;
   align-items: center;
@@ -155,6 +158,24 @@ body:has(.landing) {
 }
 .landing-venues li { display: flex; align-items: center; gap: 12px; }
 .landing-venues img { border-radius: 10px; }
+.landing-source {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 48px;
+  padding: 16vh var(--pad);
+}
+.landing-source .landing-copy { width: fit-content; }
+.landing-source pre {
+  min-width: 0;
+  overflow-x: auto;
+  padding: clamp(20px, 2.4vw, 36px);
+  border-radius: 16px;
+  background: #121826;
+  font-size: clamp(14px, 1.2vw, 19px);
+  line-height: 2;
+  color: #d5dcea;
+}
 .landing-end {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -164,7 +185,7 @@ body:has(.landing) {
 }
 .landing-end .landing-copy { width: fit-content; }
 .landing-mark { width: min(46vw, 82vh); aspect-ratio: 1; }
-.landing-foot { padding: 24px var(--pad); font-size: 13px; color: var(--color-muted); }
+.landing-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 24px var(--pad); font-size: 13px; color: var(--color-muted); }
 
 @media (max-width: 767px) {
   .landing-hero { height: 300vh; }
@@ -174,6 +195,7 @@ body:has(.landing) {
   .landing-feature { grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 0; padding-block: 72px; }
   .landing-left .landing-copy { order: 0; }
   .landing-slot, .landing-full .landing-slot { height: min(64vh, 520px); }
+  .landing-source { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 72px; }
   .landing-end { grid-template-columns: 1fr; align-content: center; gap: 12px; }
   .landing-mark { width: 76vw; justify-self: center; }
 }
