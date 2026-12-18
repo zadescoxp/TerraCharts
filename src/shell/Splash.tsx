@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useWorkspace } from "@/core/workspace";
-import { MARK, WORD } from "./brand";
-import { MarkGradient, SLICES } from "./Logo";
+import { FOLDS, FRONTS, RIDGE, TIP, WORD } from "./brand";
+import { MarkPieces } from "./Logo";
 
 /**
  * Opening reveal. It is in the page's first HTML and runs on CSS alone, while
@@ -12,7 +12,7 @@ import { MarkGradient, SLICES } from "./Logo";
  * to a click or key. Motion lives in app/globals.css under "opening reveal".
  */
 
-const WORD_SCALE = 0.44;
+const WORD_SCALE = 0.4;
 const SEEN = "terra.splash.seen";
 
 const delay = (ms: number, extra?: Record<string, string>) => ({ animationDelay: `${ms}ms`, ...extra }) as React.CSSProperties;
@@ -65,43 +65,28 @@ export function Splash() {
   if (gone) return null;
   return (
     <div ref={root} role="status" aria-label="Loading TerraCharts" className={`splash ${leaving ? "splash-leave" : ""}`}>
-      <svg viewBox="-30 -30 790 160" className="splash-art" aria-hidden>
-        <MarkGradient id="tc-splash" />
-        <defs>
-          {SLICES.map(([y, h], i) => (
-            <clipPath key={i} id={`tc-slice-${i}`}>
-              <path d={`M-8 ${y}H112L108 ${y + h}H-12Z`} />
-            </clipPath>
-          ))}
-        </defs>
-
-        <path d={MARK} pathLength={1} className="splash-wire" />
+      <svg viewBox="-14 -24 364 148" className="splash-art" aria-hidden>
+        <path d={FOLDS.join("") + FRONTS.join("")} pathLength={1} className="splash-wire" />
         <g className="splash-jolt">
-          {SLICES.map(([, , side], i) => (
-            <g key={i} clipPath={`url(#tc-slice-${i})`} className="splash-slice" style={delay(120 + i * 55, { "--from": `${side * (46 + i * 9)}px` })}>
-              <path d={MARK} className="splash-mark" strokeWidth="2.6" strokeLinejoin="round" />
-            </g>
-          ))}
-          {/* Covers the hairline seams once every slice has landed. */}
-          <g className="splash-letter" style={delay(700)}>
-            <path d={MARK} className="splash-mark" strokeWidth="2.6" strokeLinejoin="round" />
-          </g>
+          <MarkPieces name="splash" step={130} start={140} />
         </g>
 
         <g className="splash-jolt splash-jolt-late">
-          <g transform={`translate(128 30) scale(${WORD_SCALE})`}>
-            {WORD.map((d, i) => (
+          <g transform={`translate(116 5) scale(${WORD_SCALE})`}>
+            {WORD.map(([d, x, y, w], i) => (
               <g key={i}>
-                <path d={d} className="splash-letter" style={delay(620 + i * 48)} />
-                <path d={`M${i * 122 + 22} 4h92l-24 94h-92z`} className="splash-slab" style={delay(520 + i * 48)} />
+                <path d={d} className="splash-letter" style={delay(680 + i * 48)} />
+                <rect x={x} y={y} width={w} height={100} className="splash-slab" style={delay(580 + i * 48)} />
               </g>
             ))}
           </g>
         </g>
 
-        {/* The price line runs through the mark and breaks out to the right. */}
-        <path d="M-30 80L2 54L30 22L34 35L59 10L61 25L99 2L128 -16" pathLength={1} className="splash-sweep" />
-        <path d="M99 -16C100 -2 103 1 117 2C103 3 100 6 99 20C98 6 95 3 81 2C95 1 98 -2 99 -16Z" className="splash-spark" />
+        {/* The price line climbs the ridge and breaks out at the top. */}
+        <path d={RIDGE} pathLength={1} className="splash-sweep" />
+        <g transform={`translate(${TIP[0]} ${TIP[1]})`}>
+          <path d="M0 -18C1 -4 4 -1 18 0C4 1 1 4 0 18C-1 4 -4 1 -18 0C-4 -1 -1 -4 0 -18Z" className="splash-spark" />
+        </g>
       </svg>
     </div>
   );
