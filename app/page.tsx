@@ -1,6 +1,8 @@
 import { Archivo } from "next/font/google";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Logo } from "@/shell/Logo";
+import { NAME, SITE, SUMMARY, TAGLINE } from "@/shell/site";
 import { Cool } from "@/landing/Cool";
 import { Heat } from "@/landing/Heat";
 import { FeatureWindow, HeroStage, ThermalMark } from "@/landing/client";
@@ -8,6 +10,8 @@ import "@/landing/landing.css";
 
 // The logo's typeface, for headlines only.
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const FEATURES = [
   { title: "Every strike, side by side", text: "Calls, puts and Greeks from four exchanges.", panel: "options-chain", side: "right", params: { channel: "teal" } },
@@ -22,9 +26,25 @@ const VENUES = [
   ["hyperliquid", "Hyperliquid"], ["bitget", "Bitget"], ["gate", "Gate"],
 ] as const;
 
+/** Tells search engines what this is, in their own format. */
+const ABOUT = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: NAME,
+  url: SITE,
+  description: SUMMARY,
+  image: `${SITE}/opengraph-image.jpg`,
+  applicationCategory: "FinanceApplication",
+  operatingSystem: "Any",
+  browserRequirements: "Requires JavaScript",
+  offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+  featureList: FEATURES.map((f) => `${f.title}. ${f.text}`),
+};
+
 export default function Page() {
   return (
     <div className={`landing ${archivo.variable}`}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT).replace(/</g, "\\u003c") }} />
       <Heat />
       <header className="landing-nav">
         <Link href="/" aria-label="TerraCharts home"><Logo /></Link>
@@ -33,7 +53,7 @@ export default function Page() {
       <main>
         <HeroStage>
           <Cool title className="landing-title">
-            <h1>See where the market is hot</h1>
+            <h1>{TAGLINE}</h1>
             <p>Live charts, options and flow for crypto and stocks.</p>
             <Link href="/terminal" className="landing-cta">Open terminal</Link>
           </Cool>
