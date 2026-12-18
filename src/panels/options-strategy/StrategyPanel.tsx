@@ -15,6 +15,7 @@ import { netPremium, payoffCurve, strategyGreeks } from "@/options/strategy";
 import { C, fmtDte, fmtExpiry, fmtGreek, fmtIv, fmtPrice, fmtStrike, fmtUsd, VENUE_LABEL } from "@/options/format";
 import { Plot } from "@/options/ui/Plot";
 import { OptionsToolbar, PanelState, Stat, StatRow, pickExpiry, useOptionsPanel, type OptionsParams } from "@/options/ui/chrome";
+import { Slider } from "@/shell/Slider";
 import { SavedMenu } from "./SavedMenu";
 
 export interface StrategyParams extends OptionsParams {
@@ -236,24 +237,24 @@ export default function StrategyPanel(props: PanelProps<StrategyParams>) {
                 />
               )}
             </div>
-            <div className="flex h-8 shrink-0 items-center gap-3 border-t border-line px-2 text-[11px] text-muted">
-              <label className="flex items-center gap-1.5">
-                Time
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(1, Math.floor(((curve?.firstExpiry ?? now) - now) / 864e5))}
-                  value={daysForward}
-                  onChange={(e) => updateParams({ daysForward: Number(e.target.value) })}
-                  className="w-28 accent-[var(--color-teal)]"
-                />
-                <span className="num w-10 text-text">T+{daysForward}d</span>
-              </label>
-              <label className="flex items-center gap-1.5">
-                IV shift
-                <input type="range" min={-30} max={30} value={Math.round(ivShift * 100)} onChange={(e) => updateParams({ ivShift: Number(e.target.value) / 100 })} className="w-28 accent-[var(--color-teal)]" />
-                <span className="num w-10 text-text">{ivShift >= 0 ? "+" : ""}{Math.round(ivShift * 100)}</span>
-              </label>
+            <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-8 gap-y-1 border-t border-line px-3 py-1.5">
+              <Slider
+                label="Time"
+                min={0}
+                max={Math.max(1, Math.floor(((curve?.firstExpiry ?? now) - now) / 864e5))}
+                value={daysForward}
+                format={(d) => (d ? `+${d} day${d === 1 ? "" : "s"}` : "Today")}
+                onChange={(d) => updateParams({ daysForward: d })}
+              />
+              <Slider
+                label="IV shift"
+                min={-30}
+                max={30}
+                origin={0}
+                value={Math.round(ivShift * 100)}
+                format={(v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)} pts`}
+                onChange={(v) => updateParams({ ivShift: v / 100 })}
+              />
             </div>
             <div className="max-h-[38%] shrink-0 overflow-auto border-t border-line">
               <table className="w-full border-collapse">
