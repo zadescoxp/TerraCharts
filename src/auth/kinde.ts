@@ -64,8 +64,11 @@ export async function handleKinde(req: Request): Promise<Response> {
     // The SDK quotes the client secret in one of its messages. Keep it out of the logs.
     const reason = (await res.text()).replaceAll(process.env.KINDE_CLIENT_SECRET!, "<client secret>");
     console.warn("[auth] Kinde callback failed:", reason.slice(0, 300));
-    return NextResponse.redirect(new URL("/?signin=failed", site));
+    return NextResponse.redirect(new URL("/terminal?signin=failed", site));
   }
+  // Kinde sends people back to the site's address. They were in the terminal.
+  const to = flow === "kinde_callback" && res.headers.get("location");
+  if (to && new URL(to, site).href === site.href) res.headers.set("location", new URL("/terminal", site).href);
   return res;
 }
 
