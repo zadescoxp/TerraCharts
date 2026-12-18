@@ -2,7 +2,7 @@
 
 import type { Chart, Overlay, OverlayCreate, OverlayEvent, OverlayMode } from "klinecharts";
 import { prefsApi } from "@/auth/client";
-import { ANON_LIMITS, gate, useEntitlements } from "@/core/entitlements";
+import { ANON_LIMITS, gate, unlimited, useEntitlements } from "@/core/entitlements";
 import {
   DEFAULT_STYLE, POSITION_OVERLAYS, TEXT_OVERLAYS, fillStyle, labelStyle, lineStyle,
   type DrawStyle, type DrawingExtend,
@@ -330,7 +330,9 @@ export class DrawingManager {
     queueMicrotask(() => {
       this.commit();
       if (isText) this.set({ editTextId: o.id, selectedId: o.id });
-      if (this.state.stayInDrawMode && tool && !isText) this.startTool(tool);
+      // A pencil keeps writing until it is put down. Stop quietly at the guest limit.
+      const again = this.state.stayInDrawMode || tool === "brush";
+      if (again && tool && !isText && (unlimited() || this.state.count < ANON_LIMITS.drawings)) this.startTool(tool);
       else this.set({ activeTool: null });
     });
   }
