@@ -1,0 +1,18 @@
+.legal {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 136px 20px 96px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #c6cedd;
+}
+.legal h1 { font-size: clamp(40px, 5vw, 64px); color: var(--color-text); }
+.legal h2 { margin: 48px 0 12px; font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; color: var(--color-text); scroll-margin-top: 80px; }
+.legal .legal-date { margin: 16px 0 32px; font-size: 14px; color: var(--color-muted); }
+.legal p { margin-top: 12px; }
+.legal ul { margin-top: 12px; padding-left: 20px; list-style: disc; }
+.legal li { margin-top: 6px; }
+.legal li::marker { color: var(--color-faint); }
+.legal strong { font-weight: 600; color: var(--color-text); }
+.legal a { color: var(--color-text); text-decoration: underline; text-underline-offset: 3px; }
+.legal a:hover { color: #fff; }
