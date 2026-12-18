@@ -39,13 +39,17 @@ function PaletteContent() {
   const groups = mode === "all" ? [...new Set(commands.map((c) => c.group))] : [];
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-start justify-center bg-black/50 pt-[12vh] backdrop-blur-[2px]" onMouseDown={hide}>
+    <div className="fixed inset-0 z-[110] flex items-start justify-center bg-black/50 pt-[12vh] backdrop-blur-[2px]" onMouseDown={hide}>
       <Command
         label="Command palette"
         shouldFilter={false}
         className="w-[640px] max-w-[92vw] overflow-hidden sheet"
         onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === "Escape" && hide()}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          hide();
+        }}
       >
         <Command.Input
           autoFocus
