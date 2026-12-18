@@ -13,6 +13,7 @@ import { closeSettings, openSettings, useSettingsDialog, type SettingsSection } 
 import { useWorkspace } from "@/core/workspace";
 import { Modal, Swatch, cx } from "@/panels/chart/ui";
 import { Avatar, useDisplayName } from "./Avatar";
+import { GA_ID, setConsent, useConsent } from "./consent";
 import { Slider } from "./Slider";
 import { applyDefaultLayout } from "./layouts";
 
@@ -329,6 +330,7 @@ function Shortcuts() {
 
 function General() {
   const intro = useSettings((s) => s.intro);
+  const analytics = useConsent() === "yes";
   return (
     <>
       <Row label="Play the opening animation every time" hint="It always plays in full on your first visit.">
@@ -356,6 +358,15 @@ function General() {
         >
           Restore defaults
         </button>
+      </Row>
+      {GA_ID && (
+        <Row label="Analytics cookies" hint="Shows us which pages people use. No ads.">
+          <Switch on={analytics} label="Analytics cookies" onChange={setConsent} />
+        </Row>
+      )}
+      <Row label="Legal">
+        <a href="/privacy" target="_blank" className={cx(quiet, "flex items-center")}>Privacy</a>
+        <a href="/terms" target="_blank" className={cx(quiet, "flex items-center")}>Terms</a>
       </Row>
     </>
   );
