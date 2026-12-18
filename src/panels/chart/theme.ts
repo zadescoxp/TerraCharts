@@ -34,7 +34,7 @@ export const chartStyles: DeepPartial<Styles> = {
   indicator: {
     bars: [{ upColor: "rgba(34,197,139,0.45)", downColor: "rgba(244,71,95,0.45)", noChangeColor: "#5a5e67" }] as never,
     lines: [
-      { color: "#ff6a3d" }, { color: "#2ad4c4" }, { color: "#9b7bff" }, { color: "#f5b83d" }, { color: "#e8e9ec" },
+      { color: "#1a7cff" }, { color: "#2ad4c4" }, { color: "#9b7bff" }, { color: "#f5b83d" }, { color: "#e8e9ec" },
     ] as never,
     tooltip: {
       title: { color: "#8b8f98", family: FONT } as never,
