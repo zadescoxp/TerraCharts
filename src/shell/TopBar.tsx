@@ -46,7 +46,7 @@ function Menu({
         <ChevronDown size={13} className="opacity-60" />
       </button>
       {open && (
-        <div className="absolute left-0 top-9 z-50 min-w-64 rounded-xl border border-line bg-overlay/95 p-1.5 shadow-2xl backdrop-blur">
+        <div className="absolute left-0 top-9 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto min-w-64 rounded-xl border border-line bg-overlay/95 p-1.5 shadow-2xl backdrop-blur">
           {children(() => setOpen(false))}
         </div>
       )}
