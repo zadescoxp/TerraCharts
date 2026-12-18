@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { init, dispose, type Chart, type Indicator, type KLineData, type PeriodType } from "klinecharts";
-import { Camera, Layers, Settings2, Sigma, X } from "lucide-react";
+import { BellPlus, Camera, Layers, Settings2, Sigma, X } from "lucide-react";
 import type { PanelProps } from "@/core/panels";
 import { useWorkspace, type LinkChannel } from "@/core/workspace";
 import { ANON_LIMITS, gate, useEntitlements } from "@/core/entitlements";
 import type { BackfillResponse, Candle, Resolution } from "@/core/types";
+import { getSettings, useSettings, zoneOf, type Settings } from "@/core/settings";
+import { openAlertForm, useAlerts } from "@/alerts/store";
 import { useInstrument, loadInstruments } from "@/data/instruments";
 import { RESOLUTION_MS } from "@/core/types";
 import { subscribeKlines } from "@/data/live/klines";
@@ -14,7 +16,7 @@ import { usePalette } from "@/shell/palette";
 import "@/charting/overlays";
 import { INDICATOR_BY_NAME, type DerivsExtend } from "@/charting/indicators";
 import { DrawingManager } from "@/charting/drawings";
-import { TOOL_SHORTCUTS } from "@/charting/tools";
+import { TOOL_KEYS } from "@/charting/tools";
 import { registerChart, setActiveChart, isActiveChart } from "@/charting/active";
 import { refreshHeads, subscribeSeries, type SeriesKind } from "@/charting/series-client";
 import { COLORS } from "@/charting/palette";
@@ -93,9 +95,13 @@ function fitPanes(chart: Chart) {
   for (const p of panes) chart.setPaneOptions({ id: p.id, height: h, minHeight: 36 });
 }
 
-function tzOf(tz: string) {
-  return tz === "local" ? Intl.DateTimeFormat().resolvedOptions().timeZone : tz;
+/** The app-wide look, with whatever this chart sets for itself on top. */
+function chartSettings(app: Settings, own?: Partial<ChartSettings>): ChartSettings {
+  const { upColor, downColor, grid, timezone, lastPriceLine, highLowMarks } = app;
+  return { ...DEFAULT_SETTINGS, upColor, downColor, grid, timezone, lastPriceLine, highLowMarks, ...own };
 }
+
+const ALERT_GROUP = "terra-alerts";
 
 export default function ChartPanel({ panelId, params, updateParams, setTitle }: PanelProps<ChartParams>) {
   const channel = (params.channel ?? "terra") as LinkChannel;
@@ -103,7 +109,8 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
   const chartType = (params.chartType ?? "candles") as ChartType;
   const scale = (params.scale ?? "normal") as Scale;
   const favorites = params.favorites ?? DEFAULT_FAVORITES;
-  const settings = useMemo<ChartSettings>(() => ({ ...DEFAULT_SETTINGS, ...(params.settings ?? {}) }), [params.settings]);
+  const appSettings = useSettings((s) => s);
+  const settings = useMemo<ChartSettings>(() => chartSettings(appSettings, params.settings), [appSettings, params.settings]);
   const indicators = useMemo(() => normalizeIndicators(params.indicators), [params.indicators]);
   const compare = useMemo(() => params.compare ?? [], [params.compare]);
   const instrumentId = useWorkspace((s) => s.channels[channel]);
@@ -123,9 +130,9 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
   const dmRef = useRef<DrawingManager | null>(null);
 
   // Latest values for callbacks registered once.
-  const live = useRef({ params, updateParams, indicators, compare });
+  const live = useRef({ params, updateParams, indicators, compare, instrumentId });
   useEffect(() => {
-    live.current = { params, updateParams, indicators, compare };
+    live.current = { params, updateParams, indicators, compare, instrumentId };
   });
 
   useEffect(() => {
@@ -193,10 +200,10 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
     if (!el.current) return;
     const node = el.current;
     dispose(node);
-    const s0 = { ...DEFAULT_SETTINGS, ...(live.current.params.settings ?? {}) };
+    const s0 = chartSettings(getSettings(), live.current.params.settings);
     const chart = init(node, {
       styles: buildStyles(s0, (live.current.params.chartType ?? "candles") as ChartType),
-      timezone: tzOf(s0.timezone),
+      timezone: zoneOf(s0.timezone),
       locale: "en-US",
     })!;
     chartRef.current = chart;
@@ -375,13 +382,28 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
     return () => dm.unload();
   }, [dm, inst?.id, userId]);
 
+  // ---------- alert levels ----------
+  const alerts = useAlerts();
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !inst) return;
+    for (const a of alerts) {
+      if (a.deleted || a.status !== "active" || a.metric !== "price" || a.instrumentId !== inst.id) continue;
+      chart.createOverlay({
+        name: "alertLevel", groupId: ALERT_GROUP, lock: true, points: [{ value: a.value }],
+        extendData: a.value.toFixed(inst.pricePrecision),
+      });
+    }
+    return () => void chart.removeOverlay({ groupId: ALERT_GROUP });
+  }, [alerts, inst, dm]);
+
   // ---------- styles / timezone / scale ----------
   useEffect(() => {
     chartRef.current?.setStyles(buildStyles(settings, chartType, inst?.pricePrecision ?? 2));
   }, [settings, chartType, inst?.pricePrecision, dm]);
 
   useEffect(() => {
-    chartRef.current?.setTimezone(tzOf(settings.timezone));
+    chartRef.current?.setTimezone(zoneOf(settings.timezone));
   }, [settings.timezone, dm]);
 
   useEffect(() => {
@@ -550,9 +572,16 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
       if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       if (document.querySelector('[role="dialog"]')) return;
       const mod = e.metaKey || e.ctrlKey;
-      if (e.altKey && !mod && TOOL_SHORTCUTS[e.code]) {
+      const single = !mod && !e.altKey && !e.shiftKey && !e.repeat;
+      if (TOOL_KEYS[e.code] && !mod && !e.shiftKey && (e.altKey || (single && getSettings().toolKeys))) {
         e.preventDefault();
-        m.startTool(TOOL_SHORTCUTS[e.code]);
+        m.startTool(TOOL_KEYS[e.code]);
+      } else if (single && e.key === "/") {
+        e.preventDefault();
+        setIndOpen(true);
+      } else if (single && e.code === "KeyA" && live.current.instrumentId) {
+        e.preventDefault();
+        openAlertForm(live.current.instrumentId);
       } else if (e.key === "Escape") {
         m.cancel();
       } else if ((e.key === "Delete" || e.key === "Backspace") && !mod) {
@@ -630,6 +659,9 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
               </button>
             ))}
           </div>
+          <IconBtn title="Create alert (A)" onClick={() => openAlertForm(instrumentId)}>
+            <BellPlus size={14} />
+          </IconBtn>
           <IconBtn title="Export PNG" onClick={screenshot}>
             <Camera size={14} />
           </IconBtn>
@@ -677,7 +709,8 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         value={settings}
-        onChange={(s) => updateParams({ settings: { ...settings, ...s } })}
+        onChange={(s) => updateParams({ settings: { ...params.settings, ...s } })}
+        onReset={() => updateParams({ settings: undefined })}
       />
     </div>
   );
