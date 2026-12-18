@@ -5,6 +5,7 @@ import { Eye, EyeOff, Loader2, Lock, X } from "lucide-react";
 import { FEATURE_COPY, useEntitlements } from "@/core/entitlements";
 import { LogoMark } from "./Logo";
 import { authClient, loadProviders, startKinde, type OAuthProviders } from "@/auth/client";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 /**
  * Sign-in / create-account modal. Opened by `gate(feature)` (contextual copy
@@ -165,7 +166,7 @@ function SignInBody({ prompt, failed }: { prompt: NonNullable<ReturnType<typeof 
           {copy}
         </p>
 
-        {!providers && !error && <Loader2 size={16} className="mx-auto mt-6 animate-spin text-muted" />}
+        {!providers && !error && <div className="mt-6"><LogoLoader size={36} /></div>}
         {error && !(providers && !providers.kinde) && (
           <p role="alert" className="mt-4 rounded-lg bg-down-soft px-3 py-2 text-[12px] text-down">{error}</p>
         )}
