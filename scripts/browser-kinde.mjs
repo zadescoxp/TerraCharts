@@ -85,11 +85,11 @@ try {
   const signIn = page.getByRole("banner").getByRole("button", { name: "Sign in", exact: true }); // the dialog has one too
   const dialog = page.getByRole("dialog", { name: /TerraCharts/ });
 
-  await page.goto(APP);
+  await page.goto(`${APP}/terminal`);
   await signIn.click();
   await dialog.getByRole("button", { name: "Create account", exact: true }).click();
   await page.getByRole("button", { name: "Ada Test" }).waitFor({ timeout: 30_000 });
-  assert.equal(new URL(page.url()).origin, APP);
+  assert.equal(page.url(), `${APP}/terminal`);
   assert.equal((await session()).user.id, "kp_test1");
   console.log("PASS sign-up through Kinde and back");
 
@@ -117,6 +117,8 @@ try {
 
   await page.getByRole("button", { name: "Ada Test" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page.waitForURL(`${APP}/`, { timeout: 30_000 }); // the landing page
+  await page.goto(`${APP}/terminal`);
   await signIn.waitFor({ timeout: 30_000 });
   assert.equal(await session(), null);
   console.log("PASS sign-out");
