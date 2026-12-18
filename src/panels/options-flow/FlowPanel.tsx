@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { PanelProps } from "@/core/panels";
-import { fetchHistory, useNow } from "@/options/client/data";
+import { fetchTrades, useNow } from "@/options/client/data";
 import { subscribeDeribit } from "@/options/client/deribitWs";
 import { deribitCurrency, normaliseDeribitTrade, type DeribitTrade } from "@/options/deribit";
-import { C, fmtCompact, fmtDate, fmtExpiry, fmtIv, fmtPrice, fmtStrike, fmtTime, fmtUsd } from "@/options/format";
-import type { OptionTrade } from "@/options/types";
+import { C, fmtCompact, fmtDate, fmtExpiry, fmtIv, fmtPrice, fmtStrike, fmtTime, fmtUsd, VENUE_COLOR, VENUE_LABEL } from "@/options/format";
+import { FLOW_VENUES, type FlowVenue, type OptionTrade, type OptionTradesResponse } from "@/options/types";
 import { Plot } from "@/options/ui/Plot";
 import { MiniSeg, OptionsToolbar, PanelState, Stat, StatRow, useOptionsPanel, type OptionsParams } from "@/options/ui/chrome";
 
@@ -21,76 +21,148 @@ export interface FlowParams extends OptionsParams {
 const MIN_PREMIUMS = [0, 1_000, 10_000, 50_000, 250_000, 1_000_000];
 const MAX_ROWS = 20_000;
 const HOUR = 3600_000;
+const BYBIT_POLL_MS = 10_000;
+
+interface Feed {
+  loading: boolean;
+  live: boolean;
+  error?: string;
+  hasMore: boolean;
+  recordedSince?: number | null;
+}
+const IDLE: Feed = { loading: true, live: false, hasMore: false };
+const START: Record<FlowVenue, Feed> = { deribit: IDLE, bybit: IDLE };
+const tradeKey = (t: OptionTrade) => `${t.venue}:${t.tradeId}`;
 
 export default function FlowPanel(props: PanelProps<FlowParams>) {
-  const { params, updateParams, setTitle } = props;
   const panel = useOptionsPanel(props);
-  const minPremium = params.minPremium ?? 10_000;
+  const minPremium = props.params.minPremium ?? 10_000;
+  // A new base or size filter is a new data set: remount rather than reset.
+  return <Flow key={`${panel.base}:${minPremium}`} {...props} panel={panel} minPremium={minPremium} />;
+}
+
+function Flow({ params, updateParams, setTitle, panel, minPremium }: PanelProps<FlowParams> & { panel: ReturnType<typeof useOptionsPanel>; minPremium: number }) {
   const type = params.type ?? "all";
   const side = params.side ?? "all";
   const blocksOnly = !!params.blocksOnly;
   const [trades, setTrades] = useState<OptionTrade[]>([]);
-  const [state, setState] = useState<{ loading: boolean; error?: string; older: boolean; loadingOlder: boolean }>({ loading: true, older: false, loadingOlder: false });
-  const [live, setLive] = useState(false);
-  const oldest = useRef<number>(0);
+  const [feeds, setFeeds] = useState(START);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  /** Per venue: everything after this time is loaded. */
+  const scanned = useRef<Record<FlowVenue, number>>({ deribit: 0, bybit: 0 });
+  const selected = FLOW_VENUES.filter((v) => !panel.venues || panel.venues.includes(v));
   const now = useNow(30_000);
 
   useEffect(() => setTitle(`${panel.base} Options Flow`), [panel.base, setTitle]);
 
   const merge = useCallback((list: OptionTrade[]) => {
     setTrades((cur) => {
-      const m = new Map(cur.map((t) => [t.tradeId, t]));
-      for (const t of list) m.set(t.tradeId, t);
+      const m = new Map(cur.map((t) => [tradeKey(t), t]));
+      for (const t of list) m.set(tradeKey(t), t);
       return [...m.values()].sort((a, b) => b.time - a.time).slice(0, MAX_ROWS);
     });
   }, []);
 
-  // Backfill the last 24h, then stream live prints.
+  const patch = useCallback((v: FlowVenue, p: Partial<Feed>) => setFeeds((f) => ({ ...f, [v]: { ...f[v], ...p } })), []);
+
+  // Backfill the last 24h from each venue on its own, then stream Deribit and poll Bybit.
   useEffect(() => {
-    let alive = true;
-    setTrades([]);
-    setState({ loading: true, older: false, loadingOlder: false });
+    let active = true;
+    const alive = () => active;
     const end = Date.now();
-    oldest.current = end - 24 * HOUR;
-    fetchHistory<OptionTrade>({ kind: "trades", base: panel.base, end, since: end - 24 * HOUR, limit: 3000, minPremium })
-      .then((r) => {
-        if (!alive) return;
+    const since = end - 24 * HOUR;
+    const retries = new Set<ReturnType<typeof setTimeout>>();
+    const backfill = async (venue: FlowVenue, attempt = 0) => {
+      scanned.current[venue] = end;
+      try {
+        const r = await fetchTrades(venue, { base: panel.base, end, since, limit: 3000, minPremium });
+        if (!alive()) return;
         merge(r.data);
-        if (r.data.length) oldest.current = Math.min(oldest.current, r.data[0].time);
-        setState({ loading: false, older: true, loadingOlder: false });
-      })
-      .catch((e) => alive && setState({ loading: false, error: (e as Error).message, older: false, loadingOlder: false }));
+        scanned.current[venue] = r.scannedTo;
+        patch(venue, { loading: false, error: undefined, hasMore: r.hasMore, recordedSince: r.recordedSince, ...(venue === "bybit" ? { live: r.source !== "cache" } : {}) });
+      } catch (e) {
+        if (!alive()) return;
+        patch(venue, { loading: false, error: (e as Error).message });
+        retries.add(setTimeout(() => void backfill(venue, attempt + 1), Math.min(60_000, 3000 * 2 ** attempt)));
+      }
+    };
+    FLOW_VENUES.forEach((v) => void backfill(v));
+
     const off = subscribeDeribit(`trades.option.${deribitCurrency(panel.base)}.100ms`, (d) => {
-      if (!alive) return;
-      setLive(true);
+      if (!alive()) return;
+      patch("deribit", { live: true });
       const list = (d as DeribitTrade[])
         .map(normaliseDeribitTrade)
         .filter((t): t is OptionTrade => !!t && t.base === panel.base && t.premiumUsd >= minPremium);
       if (list.length) merge(list);
     });
-    return () => {
-      alive = false;
-      off();
-      setLive(false);
-    };
-  }, [panel.base, minPremium, merge]);
 
+    let timer: ReturnType<typeof setTimeout>;
+    let polled = end;
+    const poll = async () => {
+      if (document.visibilityState !== "hidden") {
+        const now = Date.now();
+        try {
+          // Overlap a minute: prints can arrive late.
+          const r = await fetchTrades("bybit", { base: panel.base, end: now, since: polled - 60_000, limit: 3000, minPremium });
+          if (!alive()) return;
+          if (r.data.length) merge(r.data);
+          const live = r.source !== "cache";
+          if (live) polled = now;
+          patch("bybit", { live, recordedSince: r.recordedSince });
+        } catch {
+          if (alive()) patch("bybit", { live: false });
+        }
+      }
+      if (alive()) timer = setTimeout(poll, BYBIT_POLL_MS);
+    };
+    timer = setTimeout(poll, BYBIT_POLL_MS);
+    return () => {
+      active = false;
+      retries.forEach(clearTimeout);
+      clearTimeout(timer);
+      off();
+    };
+  }, [panel.base, minPremium, merge, patch]);
+
+  const olderVenues = selected.filter((v) => !feeds[v].loading && feeds[v].hasMore);
   const loadOlder = async () => {
-    setState((s) => ({ ...s, loadingOlder: true }));
-    const end = oldest.current - 1;
-    try {
-      const r = await fetchHistory<OptionTrade>({ kind: "trades", base: panel.base, end, since: end - 24 * HOUR, limit: 3000, minPremium });
-      merge(r.data);
-      oldest.current = r.data.length ? r.data[0].time : end - 24 * HOUR;
-      setState((s) => ({ ...s, loadingOlder: false, older: true }));
-    } catch (e) {
-      setState((s) => ({ ...s, loadingOlder: false, error: (e as Error).message }));
-    }
+    setLoadingOlder(true);
+    // Read both venues back to the same time so hourly totals stay comparable.
+    const target = Math.max(...olderVenues.map((v) => scanned.current[v])) - 24 * HOUR;
+    await Promise.all(
+      olderVenues.filter((v) => scanned.current[v] > target).map(async (venue) => {
+        try {
+          const r: OptionTradesResponse = await fetchTrades(venue, { base: panel.base, end: scanned.current[venue], since: target, limit: 3000, minPremium });
+          merge(r.data);
+          scanned.current[venue] = r.scannedTo;
+          patch(venue, { error: undefined, hasMore: r.hasMore });
+        } catch (e) {
+          patch(venue, { error: (e as Error).message });
+        }
+      }),
+    );
+    setLoadingOlder(false);
   };
 
+  const toggleVenue = (v: FlowVenue, solo: boolean) => {
+    if (solo) return panel.setVenues([v]);
+    const next = selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v];
+    panel.setVenues(next.length === 0 || next.length === FLOW_VENUES.length ? undefined : next);
+  };
+  const venueNote = (v: FlowVenue) => {
+    const f = feeds[v];
+    const state = f.error ? `unavailable: ${f.error}` : f.loading ? "loading" : f.live ? "live" : v === "deribit" ? "waiting for the next print" : "showing saved prints, reconnecting";
+    const since = v === "bybit" && f.recordedSince ? ` Recorded since ${fmtDate(f.recordedSince, true)}; earlier prints and gaps are not available.` : "";
+    return `${VENUE_LABEL[v]}: ${state}.${since} Alt-click to show only this venue.`;
+  };
+  const loading = selected.some((v) => feeds[v].loading);
+  const errors = selected.filter((v) => feeds[v].error).map((v) => `${VENUE_LABEL[v]}: ${feeds[v].error}`);
+  const venueFilter = panel.venues;
+
   const shown = useMemo(
-    () => trades.filter((t) => (type === "all" || t.optionType === type) && (side === "all" || t.side === side) && (!blocksOnly || t.block)),
-    [trades, type, side, blocksOnly],
+    () => trades.filter((t) => (!venueFilter || venueFilter.includes(t.venue)) && (type === "all" || t.optionType === type) && (side === "all" || t.side === side) && (!blocksOnly || t.block)),
+    [trades, venueFilter, type, side, blocksOnly],
   );
 
   const stats = useMemo(() => {
@@ -143,12 +215,28 @@ export default function FlowPanel(props: PanelProps<FlowParams>) {
                 <option key={n} value={n} className="bg-raised">{n ? `≥ ${fmtUsd(n, 0)}` : "All sizes"}</option>
               ))}
             </select>
-            <span className="flex items-center gap-1 px-1 text-[11px] text-faint" title="Deribit option prints, live via WebSocket">
-              <span className={`size-1.5 rounded-full ${live ? "bg-up" : "bg-amber"}`} /> Deribit
-            </span>
           </>
         }
-      />
+      >
+        <div className="flex shrink-0 items-center gap-0.5">
+          {FLOW_VENUES.map((v) => {
+            const on = selected.includes(v);
+            const f = feeds[v];
+            return (
+              <button
+                key={v}
+                aria-pressed={on}
+                title={venueNote(v)}
+                onClick={(e) => toggleVenue(v, e.altKey || e.metaKey)}
+                className={`flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] ${on ? "bg-white/6 text-text" : "text-faint hover:text-muted"}`}
+              >
+                <span className={`size-1.5 rounded-full ${f.error ? "bg-down" : f.live ? "bg-up" : "bg-amber"}`} />
+                {VENUE_LABEL[v]}
+              </button>
+            );
+          })}
+        </div>
+      </OptionsToolbar>
       <StatRow>
         <Stat label="Prints" value={fmtCompact(shown.length, 0)} />
         <Stat label="Premium" value={fmtUsd(stats.total)} />
@@ -171,12 +259,13 @@ export default function FlowPanel(props: PanelProps<FlowParams>) {
         />
       </div>
       <div className="min-h-0 flex-1">
-        <PanelState loading={state.loading && !trades.length} error={state.error} empty={!shown.length} emptyText="No prints match the filters yet">
+        <PanelState loading={loading && !shown.length} error={errors.join(" · ") || undefined} empty={!shown.length && !olderVenues.length} emptyText="No prints match the filters yet">
           <div className="h-full overflow-auto">
             <table className="w-full border-collapse">
               <thead className="sticky top-0 z-10 bg-surface text-[10px] uppercase tracking-wide text-faint">
                 <tr className="border-b border-line">
                   <th className="px-2 py-1 text-left font-medium">Time</th>
+                  <th className="px-2 py-1 text-left font-medium">Venue</th>
                   <th className="px-2 py-1 text-left font-medium">Contract</th>
                   <th className="px-2 py-1 text-left font-medium">Side</th>
                   <th className="px-2 py-1 text-right font-medium">Size</th>
@@ -191,8 +280,12 @@ export default function FlowPanel(props: PanelProps<FlowParams>) {
                 {shown.slice(0, 1500).map((t) => {
                   const big = t.premiumUsd >= 1_000_000;
                   return (
-                    <tr key={t.tradeId} className="h-[22px] border-b border-line/60 hover:bg-white/[0.03]">
+                    <tr key={tradeKey(t)} className="h-[22px] border-b border-line/60 hover:bg-white/[0.03]">
                       <td className="num px-2 text-faint" title={new Date(t.time).toLocaleString()}>{now - t.time > 20 * HOUR ? fmtDate(t.time, true) : fmtTime(t.time)}</td>
+                      <td className="whitespace-nowrap px-2 text-muted">
+                        <span className="mr-1.5 inline-block size-1.5 rounded-full align-middle" style={{ background: VENUE_COLOR[t.venue] }} />
+                        {VENUE_LABEL[t.venue]}
+                      </td>
                       <td className="whitespace-nowrap px-2">
                         <span className="text-muted">{fmtExpiry(t.expiry)}</span> <span className="num font-medium">{fmtStrike(t.strike)}</span>{" "}
                         <span className={t.optionType === "call" ? "text-up" : "text-down"}>{t.optionType === "call" ? "C" : "P"}</span>
@@ -209,10 +302,12 @@ export default function FlowPanel(props: PanelProps<FlowParams>) {
                 })}
               </tbody>
             </table>
-            {state.older && (
-              <div className="flex justify-center py-2">
-                <button onClick={loadOlder} disabled={state.loadingOlder} className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-[11px] text-muted hover:bg-white/5">
-                  {state.loadingOlder && <Loader2 size={11} className="animate-spin" />} Load previous 24h
+            {!shown.length && <p className="px-4 pt-6 text-center text-xs text-faint">No prints match the filters in this window</p>}
+            {olderVenues.length > 0 && (
+              <div className="flex flex-col items-center gap-1 py-2">
+                {errors.length > 0 && <span className="text-[11px] text-amber">{errors.join(" · ")}</span>}
+                <button onClick={loadOlder} disabled={loadingOlder} className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-[11px] text-muted hover:bg-white/5">
+                  {loadingOlder && <Loader2 size={11} className="animate-spin" />} Load previous 24h
                 </button>
               </div>
             )}
