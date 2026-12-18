@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { ChevronDown, LayoutGrid, Plus, Search, Lock, Settings } from "lucide-react";
 import { listPanels, type PanelCategory } from "@/core/panels";
 import { openPanel, useWorkspace } from "@/core/workspace";
-import { GATES_ENABLED, gate, useEntitlements } from "@/core/entitlements";
+import { GATES_ENABLED, GUEST_PANELS, gate, useEntitlements } from "@/core/entitlements";
 import { usePalette } from "./palette";
 import { GRID_PRESETS, applyGridPreset, applyDefaultLayout } from "./layouts";
 import { Logo } from "./Logo";
@@ -64,7 +64,7 @@ function Item({ onClick, children, locked, label }: { onClick: () => void; child
       className="flex w-full break-inside-avoid items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-text hover:bg-white/6"
     >
       {children}
-      {locked && <Lock size={12} className="ml-auto text-faint" />}
+      {locked && <Lock size={12} className="ml-auto shrink-0 text-faint" />}
     </button>
   );
 }
@@ -92,6 +92,7 @@ export function TopBar() {
                   <Item
                     key={p.id}
                     label={p.title}
+                    locked={!signedIn && !GUEST_PANELS.includes(p.id)}
                     onClick={() => {
                       openPanel(p.id);
                       close();
