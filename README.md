@@ -30,5 +30,12 @@ Without these values, built-in email accounts are used.
 - Point an uptime monitor at `/api/health`.
 - Run `node scripts/backup-db.mjs` daily and copy the result off the machine.
 
+`deploy/` has a setup for a small Ubuntu server (1 GB of memory is enough) with
+Node 22 in `/usr/local`, Caddy, a `terracharts` system user, and settings in
+`/etc/terracharts/env`. It runs the app as a service behind HTTPS, limits
+requests per visitor and backs up daily. Publish the committed code with
+`SERVER=user@host SITE=https://example.com deploy/deploy.sh`. Use a region the
+exchanges accept: Binance and Bybit refuse US servers.
+
 See [ARCHITECTURE.md](ARCHITECTURE.md). Market data via [Siebly](https://siebly.io)'s
 exchange SDKs and Deribit's public API.
