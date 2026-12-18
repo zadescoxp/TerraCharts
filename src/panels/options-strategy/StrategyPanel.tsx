@@ -8,7 +8,7 @@ import type { OptionQuote } from "@/core/types";
 import { chainRows } from "@/options/aggregate";
 import { expiriesOf, forwardOf } from "@/options/analytics";
 import { useChain, useQuotes } from "@/options/client/data";
-import { onLeg, type StrategyLeg } from "@/options/client/legs";
+import type { StrategyLeg } from "@/options/client/legs";
 import { b76Delta, yearsTo } from "@/options/math";
 import { netPremium, payoffCurve, strategyGreeks } from "@/options/strategy";
 import { C, fmtDte, fmtExpiry, fmtGreek, fmtIv, fmtPrice, fmtStrike, fmtUsd, VENUE_LABEL } from "@/options/format";
@@ -59,12 +59,6 @@ export default function StrategyPanel(props: PanelProps<StrategyParams>) {
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
-
-  // Legs sent from the option chain on the same link channel.
-  useEffect(
-    () => onLeg(panel.channel, (leg) => updateParams({ legs: [...(props.params.legs ?? []), leg] })),
-    [panel.channel, updateParams, props.params.legs],
-  );
 
   const live = useMemo(() => new Map((allChain.data?.quotes ?? []).map((q) => [q.instrumentId, q])), [allChain.data]);
   const active = useMemo(() => legs.filter((l) => l.base === panel.base && l.expiry > now), [legs, panel.base, now]);
