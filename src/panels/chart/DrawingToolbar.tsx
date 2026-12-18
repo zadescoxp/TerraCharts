@@ -2,11 +2,11 @@
 
 import { useState, useSyncExternalStore } from "react";
 import {
-  ChevronRight, Cloud, Eye, EyeOff, Lock, LockOpen, Magnet, MousePointer2, PencilLine, Redo2, Trash2Icon, Undo2,
+  ChevronRight, Cloud, Eye, EyeOff, Lock, LockOpen, Magnet, MousePointer2, Redo2, Repeat, Trash2Icon, Undo2,
 } from "lucide-react";
 import { useEntitlements } from "@/core/entitlements";
 import type { DrawingManager, Magnet as MagnetMode } from "@/charting/drawings";
-import { TOOL_BY_ID, TOOL_GROUPS, type ToolGroup } from "@/charting/tools";
+import { TOOL_GROUPS, type ToolGroup } from "@/charting/tools";
 import { IconBtn, Divider, Popover, cx } from "./ui";
 
 const MAGNET_NEXT: Record<MagnetMode, MagnetMode> = { off: "weak", weak: "strong", strong: "off" };
@@ -40,7 +40,7 @@ export function DrawingToolbar({
       <Divider vertical />
       {TOOL_GROUPS.map((g) => {
         const active = g.tools.find((t) => t.id === st.activeTool);
-        const tool = active ?? TOOL_BY_ID[lastByGroup[g.id]] ?? g.tools[0];
+        const tool = active ?? g.tools.find((t) => t.id === lastByGroup[g.id]) ?? g.tools[0];
         const groupActive = !!active;
         const Icon = tool.icon;
         return (
@@ -52,7 +52,7 @@ export function DrawingToolbar({
             >
               <Icon size={15} />
             </IconBtn>
-            <button
+            {g.tools.length > 1 && <button
               type="button"
               aria-label={`More ${g.label.toLowerCase()} tools`}
               onClick={(e) => {
@@ -63,7 +63,7 @@ export function DrawingToolbar({
               className="absolute -right-1 bottom-0 flex h-3 w-2.5 items-center justify-center text-faint opacity-0 hover:text-text group-hover/tool:opacity-100"
             >
               <ChevronRight size={9} />
-            </button>
+            </button>}
             <Popover open={flyout?.id === g.id} anchor={flyout?.rect} onClose={() => setFlyout(null)} className="w-56">
               <div className="px-2 pb-1 pt-1.5 text-[11px] font-medium text-faint">{g.label}</div>
               {g.tools.map((t) => (
@@ -98,8 +98,8 @@ export function DrawingToolbar({
           {st.magnet === "strong" && <span className="absolute -right-1 -top-1 size-1.5 rounded-full bg-terra" />}
         </span>
       </IconBtn>
-      <IconBtn title="Stay in drawing mode" active={st.stayInDrawMode} onClick={() => dm.setStayInDrawMode(!st.stayInDrawMode)}>
-        <PencilLine size={15} />
+      <IconBtn title="Keep using the same tool" active={st.stayInDrawMode} onClick={() => dm.setStayInDrawMode(!st.stayInDrawMode)}>
+        <Repeat size={15} />
       </IconBtn>
       <IconBtn title={st.locked ? "Unlock all drawings" : "Lock all drawings"} active={st.locked} onClick={() => dm.setLocked(!st.locked)}>
         {st.locked ? <Lock size={15} /> : <LockOpen size={15} />}
