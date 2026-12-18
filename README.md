@@ -14,9 +14,16 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-![A chart, option chain, volatility surface, dealer gamma and watchlist side by side](docs/images/workspace.webp)
+<p align="center">
+  <a href="https://github.com/zadescoxp/TerraCharts/releases/download/v1.0.0/TerraCharts-launch.mp4"><img src="docs/images/demo.webp" alt="Changing the chart layout, testing a strategy and turning the volatility surface"></a><br>
+  <a href="https://github.com/zadescoxp/TerraCharts/releases/download/v1.0.0/TerraCharts-launch.mp4">Watch the full video</a> (1:32, 31 MB)
+</p>
 
 ## What it does
+
+Open the windows you need and arrange them on one screen.
+
+![A chart, option chain, volatility surface, dealer gamma and watchlist side by side](docs/images/workspace.webp)
 
 ### Build an option strategy
 
