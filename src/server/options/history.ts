@@ -3,9 +3,9 @@ import { RESOLUTION_MS, type BackfillResponse, type Candle, type Resolution, typ
 import { cached, db } from "@/server/db";
 import { backfillKlines } from "@/server/backfill/klines";
 import { okxCandles } from "@/server/venues/okx";
-import { deribitGet } from "@/server/venues/deribit";
+import { DERIBIT_HISTORY, deribitGet } from "@/server/venues/deribit";
 import type { MetricKey } from "@/options/analytics";
-import type { OptionTrade } from "@/options/types";
+import type { OptionTrade, OptionTradesResponse } from "@/options/types";
 import { getJson } from "./common";
 import { bybitTradeHistory } from "./bybitTrades";
 import { bybitHistoricalVol, bybitOptionTrades } from "./bybit";
@@ -184,38 +184,67 @@ export async function optionOhlc(instrumentId: string, res: Resolution, end: num
 /* Trades / flow                                                       */
 /* ------------------------------------------------------------------ */
 
+// In memory only: every request has its own window, so SQLite rows would never be reused or removed.
+const tradePages = new Map<string, { at: number; page: Promise<OptionTradesResponse> }>();
+
+/** Deribit option prints for a base, oldest first. Requests within 15 s share a result. */
+export function optionTrades(base: string, end: number, since: number, limit: number, minPremium: number) {
+  const now = Date.now();
+  for (const [k, v] of tradePages) if (now - v.at > 15_000) tradePages.delete(k);
+  const key = [base, Math.floor(end / 15_000), Math.floor(since / 15_000), limit, minPremium].join(":");
+  const hit = tradePages.get(key);
+  if (hit) return hit.page;
+  const page = loadDeribitTrades(base, end, since, limit, minPremium);
+  tradePages.set(key, { at: now, page });
+  page.catch(() => tradePages.delete(key));
+  return page;
+}
+
 /**
- * Option prints for a base, newest first from the venue, returned oldest →
- * newest. Pages Deribit back from `end` until `limit` prints with premium ≥
+ * Pages Deribit back from `end` until `limit` prints with premium ≥
  * `minPremium` are collected, `since` is reached, or 12 pages are read.
  */
-export async function optionTrades(base: string, end: number, since: number, limit: number, minPremium: number) {
-  const key = `opt:trades:${base}:${Math.floor(end / 15000)}:${since}:${limit}:${minPremium}`;
-  return cached(key, 15_000, async (): Promise<BackfillResponse<OptionTrade>> => {
-    const currency = deribitCurrency(base);
-    const out: OptionTrade[] = [];
-    let cursor = end;
-    let hasMore = false;
-    for (let pageN = 0; pageN < 12 && out.length < limit; pageN++) {
-      const r = await deribitGet<{ trades: DeribitTrade[]; has_more: boolean }>("get_last_trades_by_currency_and_time", {
-        currency,
-        kind: "option",
-        start_timestamp: since,
-        end_timestamp: cursor,
-        count: 1000,
-        sorting: "desc",
-      });
-      for (const t of r.trades) {
-        const n = normaliseDeribitTrade(t);
-        if (n && n.base === base && n.premiumUsd >= minPremium) out.push(n);
-      }
-      hasMore = r.has_more;
-      if (!r.has_more || !r.trades.length) break;
-      cursor = r.trades[r.trades.length - 1].timestamp - 1;
+async function loadDeribitTrades(base: string, end: number, since: number, limit: number, minPremium: number): Promise<OptionTradesResponse> {
+  const currency = deribitCurrency(base);
+  const out = new Map<string, OptionTrade>();
+  // The main host silently returns nothing past 24 h. Stay clear of that edge.
+  const recentFrom = Date.now() - 20 * 3600_000;
+  let cursor = end;
+  let reachedStart = false;
+  for (let pageN = 0; pageN < 12 && out.size < limit; pageN++) {
+    const recent = cursor > recentFrom;
+    const from = recent ? Math.max(since, recentFrom) : since;
+    const r = await deribitGet<{ trades: DeribitTrade[]; has_more: boolean }>("get_last_trades_by_currency_and_time", {
+      currency,
+      kind: "option",
+      start_timestamp: from,
+      end_timestamp: cursor,
+      count: 1000,
+      sorting: "desc",
+    }, recent ? undefined : DERIBIT_HISTORY);
+    for (const t of r.trades) {
+      const n = normaliseDeribitTrade(t);
+      if (n && n.base === base && n.premiumUsd >= minPremium) out.set(n.tradeId, n);
     }
-    const data = [...new Map(out.map((t) => [t.tradeId, t])).values()].sort((a, b) => a.time - b.time).slice(-limit);
-    return { instrumentId: `deribit:trades:${base}`, data, hasMore: hasMore || out.length >= limit, source: "deribit" };
-  });
+    if (!r.has_more || !r.trades.length) {
+      if (from > since) {
+        cursor = from;
+        continue;
+      }
+      reachedStart = true;
+      break;
+    }
+    // Re-read the boundary millisecond: other prints can share it.
+    const last = r.trades[r.trades.length - 1].timestamp;
+    cursor = last < cursor ? last : cursor - 1;
+  }
+  const all = [...out.values()].sort((a, b) => a.time - b.time);
+  const data = all.slice(-limit);
+  return {
+    instrumentId: `deribit:trades:${base}`, data, source: "deribit",
+    hasMore: true, // Deribit keeps older prints than any window we ask for
+    scannedTo: all.length > limit ? data[0].time : reachedStart ? since : cursor,
+  };
 }
 
 /* ------------------------------------------------------------------ */
