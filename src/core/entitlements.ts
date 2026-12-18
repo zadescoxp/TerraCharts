@@ -76,10 +76,12 @@ const testingWithoutGates = () =>
 /** On unless NEXT_PUBLIC_AUTH_GATES=off. Read at build time. */
 export const GATES_ENABLED = process.env.NEXT_PUBLIC_AUTH_GATES !== "off" && !testingWithoutGates();
 
+/** True when no limits apply. Never opens the sign-in dialog. */
+export const unlimited = () => useEntitlements.getState().signedIn || !GATES_ENABLED;
+
 export function gate(feature: GatedFeature): boolean {
-  const s = useEntitlements.getState();
-  if (s.signedIn || !GATES_ENABLED) return true;
-  s.openPrompt(feature);
+  if (unlimited()) return true;
+  useEntitlements.getState().openPrompt(feature);
   return false;
 }
 
