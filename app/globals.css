@@ -124,7 +124,8 @@ input:focus-visible,
 
 /* ---------- opening reveal (src/shell/Splash.tsx) ----------
    Hard, stepped motion: three columns drive in and fold out, solid slabs turn
-   into letters, the price line climbs the ridge, one jolt, then colour. About 1.6 s. */
+   into letters, the price line climbs the ridge, one jolt. The mark arrives cold,
+   heats to red, then its glow spreads outwards. About 1.7 s. */
 .splash {
   position: fixed;
   inset: 0;
@@ -150,8 +151,8 @@ input:focus-visible,
   stroke-dasharray: 1;
   animation: splash-wire 900ms linear both;
 }
-/* The group sets the colours, so all six pieces turn from white to blue together
-   at the jolt whatever their own delays. */
+/* The group sets the colours, so all six pieces heat up together whatever their
+   own delays. Folds settle on their own colour, --to. */
 .splash-front {
   animation: mark-column 300ms steps(4, end) both;
 }
@@ -165,7 +166,10 @@ input:focus-visible,
   stroke: var(--piece);
 }
 .splash-jolt .splash-front { --piece: var(--front); }
-.splash-jolt .splash-fold { --piece: var(--fold); }
+.splash-jolt .splash-fold { --piece: var(--fold, var(--to)); }
+.splash-glow { animation: splash-on 1ms linear both; }
+/* Breathes while markets load. */
+.splash-glow-cells { animation: splash-on 1ms linear both, splash-breathe 1300ms ease-in-out 2100ms infinite alternate; }
 .splash-letter {
   fill: var(--color-text);
   animation: splash-on 1ms linear both;
@@ -194,8 +198,7 @@ input:focus-visible,
   animation: splash-spark 420ms ease-out 800ms both;
 }
 .splash-jolt {
-  --front: #7db4ff;
-  --fold: #1a6dff;
+  --front: #f5200c;
   animation:
     splash-jolt 180ms step-end 1290ms,
     splash-tint 1300ms step-end both;
@@ -204,7 +207,15 @@ input:focus-visible,
   animation-name: splash-jolt-late, none;
 }
 @keyframes splash-tint {
-  from { --front: var(--color-text); --fold: #aeb9cc; }
+  0% { --front: #1547f0; --fold: #0b1e78; }
+  52% { --front: #12bdf0; --fold: #1547f0; }
+  64% { --front: #24d675; --fold: #12bdf0; }
+  76% { --front: #faed21; --fold: #24d675; }
+  88% { --front: #ff7512; --fold: #faed21; }
+}
+@keyframes splash-breathe {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
 }
 @keyframes splash-wire {
   0% { stroke-dashoffset: 1; opacity: 1; }
@@ -258,7 +269,7 @@ input:focus-visible,
 }
 
 /* ---------- logo loader (src/shell/LogoLoader.tsx) ----------
-   The reveal's folds, price line and jolt on a 1.8 s loop. */
+   The reveal's folds, price line, jolt and heat on a 1.8 s loop. */
 .logo-loader {
   display: grid;
   place-items: center;
@@ -270,16 +281,18 @@ input:focus-visible,
   stroke-width: 1.4;
 }
 .logo-loader-front {
-  fill: #7db4ff;
-  stroke: #7db4ff;
-  animation: logo-column 1800ms steps(4, end) infinite both;
+  --hot: #f5200c;
+  fill: var(--hot);
+  stroke: var(--hot);
+  animation: logo-column 1800ms steps(4, end) infinite both, logo-heat 1800ms linear infinite both;
 }
 .logo-loader-fold {
-  fill: #1a6dff;
-  stroke: #1a6dff;
+  --hot: var(--to);
+  fill: var(--hot);
+  stroke: var(--hot);
   transform-box: fill-box;
   transform-origin: 0 50%;
-  animation: logo-fold 1800ms steps(4, end) infinite both;
+  animation: logo-fold 1800ms steps(4, end) infinite both, logo-heat 1800ms linear infinite both;
 }
 .logo-loader-sweep {
   fill: none;
@@ -299,6 +312,14 @@ input:focus-visible,
   13%, 80% { transform: none; opacity: 1; }
   89% { transform: translateY(calc(var(--from) * -1)); opacity: 1; }
   89.1%, 100% { transform: translateY(calc(var(--from) * -1)); opacity: 0; }
+}
+@keyframes logo-heat {
+  0%, 13% { fill: #1547f0; stroke: #1547f0; }
+  22% { fill: #12bdf0; stroke: #12bdf0; }
+  30% { fill: #24d675; stroke: #24d675; }
+  38% { fill: #faed21; stroke: #faed21; }
+  48%, 76% { fill: var(--hot); stroke: var(--hot); }
+  90%, 100% { fill: #1547f0; stroke: #1547f0; }
 }
 @keyframes logo-fold {
   0%, 12% { transform: scaleX(0); opacity: 0; }
