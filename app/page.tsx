@@ -2,7 +2,7 @@ import { Archivo } from "next/font/google";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Logo } from "@/shell/Logo";
-import { NAME, SITE, SUMMARY, TAGLINE } from "@/shell/site";
+import { NAME, SITE, SOURCE, SUMMARY, TAGLINE } from "@/shell/site";
 import { Cool } from "@/landing/Cool";
 import { Heat } from "@/landing/Heat";
 import { FeatureWindow, HeroStage, ThermalMark } from "@/landing/client";
@@ -37,6 +37,7 @@ const ABOUT = {
   applicationCategory: "FinanceApplication",
   operatingSystem: "Any",
   browserRequirements: "Requires JavaScript",
+  license: "https://www.apache.org/licenses/LICENSE-2.0",
   offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
   featureList: FEATURES.map((f) => `${f.title}. ${f.text}`),
 };
@@ -48,7 +49,10 @@ export default function Page() {
       <Heat />
       <header className="landing-nav">
         <Link href="/" aria-label="TerraCharts home"><Logo /></Link>
-        <Link href="/terminal" className="btn-primary landing-open">Open terminal</Link>
+        <nav className="landing-links">
+          <a href={SOURCE}>GitHub</a>
+          <Link href="/terminal" className="btn-primary landing-open">Open terminal</Link>
+        </nav>
       </header>
       <main>
         <HeroStage>
@@ -86,6 +90,15 @@ export default function Page() {
           </ul>
         </section>
 
+        <section className="landing-source">
+          <Cool className="landing-copy">
+            <h2>Free and open source</h2>
+            <p>Read the code, change it, or run your own copy.</p>
+            <a href={SOURCE} className="landing-cta">View on GitHub</a>
+          </Cool>
+          <pre tabIndex={0} aria-label="Commands to run your own copy"><code>{`git clone ${SOURCE}\ncd TerraCharts\nnpm install\nnpm run dev`}</code></pre>
+        </section>
+
         <section className="landing-end">
           <ThermalMark />
           <Cool className="landing-copy">
@@ -94,7 +107,10 @@ export default function Page() {
           </Cool>
         </section>
       </main>
-      <footer className="landing-foot">TerraCharts shows market data. It is not financial advice.</footer>
+      <footer className="landing-foot">
+        <span>TerraCharts shows market data. It is not financial advice.</span>
+        <a href={SOURCE}>Source code, Apache 2.0</a>
+      </footer>
     </div>
   );
 }
