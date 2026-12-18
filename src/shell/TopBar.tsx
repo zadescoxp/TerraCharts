@@ -46,7 +46,7 @@ function Menu({
         <ChevronDown size={13} className="opacity-60" />
       </button>
       {open && (
-        <div className="absolute left-0 top-9 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto min-w-64 rounded-xl border border-line bg-overlay/95 p-1.5 shadow-2xl backdrop-blur">
+        <div className="absolute left-0 top-9 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto min-w-64 sheet p-1.5">
           {children(() => setOpen(false))}
         </div>
       )}
@@ -54,11 +54,12 @@ function Menu({
   );
 }
 
-function Item({ onClick, children, locked }: { onClick: () => void; children: React.ReactNode; locked?: boolean }) {
+function Item({ onClick, children, locked, label }: { onClick: () => void; children: React.ReactNode; locked?: boolean; label?: string }) {
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-text hover:bg-white/6"
+      aria-label={label}
+      className="flex w-full break-inside-avoid items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-text hover:bg-white/6"
     >
       {children}
       {locked && <Lock size={12} className="ml-auto text-faint" />}
@@ -73,32 +74,38 @@ export function TopBar() {
   const cats = [...new Set(panels.map((p) => p.category))];
 
   return (
-    <header className="chrome-glow flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
+    <header className="flex h-12 shrink-0 items-center gap-1 px-3">
       <Logo />
-      <div className="mx-2 h-5 w-px bg-line" />
+      <div className="w-3" />
 
       <Menu label="Window" icon={<Plus size={14} />}>
-        {(close) =>
-          cats.map((c) => (
-            <div key={c} className="pb-1">
-              <div className="px-2.5 pb-1 pt-2 text-[11px] uppercase tracking-wider text-faint">{CATEGORY_LABEL[c]}</div>
+        {(close) => (
+          <div className="w-[min(640px,calc(100vw-2rem))] gap-x-2 sm:columns-2">
+          {cats.map((c) => (
+            <div key={c} className="pb-2">
+              <div className="break-after-avoid px-2.5 pb-1 pt-2 text-[12px] text-faint">{CATEGORY_LABEL[c]}</div>
               {panels
                 .filter((p) => p.category === c)
                 .map((p) => (
                   <Item
                     key={p.id}
+                    label={p.title}
                     onClick={() => {
                       openPanel(p.id);
                       close();
                     }}
                   >
-                    <p.icon size={15} className="text-muted" />
-                    <span>{p.title}</span>
+                    <p.icon size={16} className="shrink-0 text-terra" />
+                    <span className="min-w-0">
+                      <span className="block font-medium">{p.title}</span>
+                      {p.description && <span className="line-clamp-2 text-[12px] leading-snug text-muted">{p.description}</span>}
+                    </span>
                   </Item>
                 ))}
             </div>
-          ))
-        }
+          ))}
+          </div>
+        )}
       </Menu>
 
       <Menu label="Layout" icon={<LayoutGrid size={14} />}>
@@ -134,11 +141,11 @@ export function TopBar() {
 
       <button
         onClick={show}
-        className="mx-auto flex h-8 w-full max-w-md items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-faint hover:border-line-strong"
+        className="mx-auto flex h-8 w-full max-w-md items-center gap-2 rounded-lg bg-raised px-3 text-[13px] text-muted hover:bg-overlay"
       >
         <Search size={14} />
         Search markets, panels, commands
-        <kbd className="ml-auto rounded border border-line px-1.5 py-0.5 text-[11px] text-muted">
+        <kbd className="ml-auto rounded bg-white/6 px-1.5 py-0.5 text-[11px] text-muted">
           {typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K"}
         </kbd>
       </button>
