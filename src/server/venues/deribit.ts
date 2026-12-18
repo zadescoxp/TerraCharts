@@ -4,10 +4,12 @@ import { decimals, type VenueConnector } from "./types";
 
 // Deribit has no Siebly SDK; its public JSON-RPC over HTTPS needs no keys.
 const BASE = "https://www.deribit.com/api/v2/public";
+/** Same API, for trades older than the 24 h the main host keeps. Slower. */
+export const DERIBIT_HISTORY = "https://history.deribit.com/api/v2/public";
 
-export async function deribitGet<T>(method: string, params: Record<string, string | number | boolean>) {
+export async function deribitGet<T>(method: string, params: Record<string, string | number | boolean>, host = BASE) {
   const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
-  const r = await fetch(`${BASE}/${method}?${qs}`, { cache: "no-store" });
+  const r = await fetch(`${host}/${method}?${qs}`, { cache: "no-store" });
   if (!r.ok) throw new Error(`deribit ${method} ${r.status}`);
   const j = (await r.json()) as { result: T };
   return j.result;
