@@ -25,7 +25,8 @@ function clean(t: Partial<MarketTicker>): Partial<MarketTicker> {
 
 // ------------------------------------------------------------------ Binance
 const binance: VenueAdapter = {
-  endpoints: { main: "wss://fstream.binance.com/stream" },
+  // The old /stream address still accepts subscriptions but never sends market data.
+  endpoints: { main: "wss://fstream.binance.com/market/stream" },
   batch: 50,
   topic(inst, type, res) {
     const s = inst.venueSymbol.toLowerCase();
