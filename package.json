@@ -10,7 +10,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "node scripts/browser-indicators.mjs && node scripts/browser-drawings.mjs && node scripts/browser-terminal.mjs && node scripts/browser-settings.mjs && node scripts/browser-flow.mjs && node scripts/browser-resilience.mjs",
+    "test:browser": "node scripts/browser-landing.mjs && node scripts/browser-indicators.mjs && node scripts/browser-drawings.mjs && node scripts/browser-terminal.mjs && node scripts/browser-settings.mjs && node scripts/browser-flow.mjs && node scripts/browser-resilience.mjs",
     "test:kinde": "npm run build && node scripts/browser-kinde.mjs",
     "backup": "node scripts/backup-db.mjs"
   },
