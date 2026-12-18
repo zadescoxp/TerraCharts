@@ -3,6 +3,7 @@
 import { Suspense, useCallback } from "react";
 import type { IDockviewPanelProps } from "dockview-react";
 import { getPanel } from "@/core/panels";
+import { PanelBoundary } from "./PanelBoundary";
 
 export interface HostParams {
   panelType: string;
@@ -27,9 +28,11 @@ export function PanelHost(props: IDockviewPanelProps<HostParams>) {
   const C = def.component;
   return (
     <div className="h-full w-full overflow-hidden bg-surface">
-      <Suspense fallback={<div className="p-4 text-xs text-faint">Loading…</div>}>
-        <C panelId={api.id} params={params} updateParams={updateParams} setTitle={setTitle} />
-      </Suspense>
+      <PanelBoundary key={params.panelType} title={def.title}>
+        <Suspense fallback={<div className="p-4 text-xs text-faint">Loading…</div>}>
+          <C panelId={api.id} params={params} updateParams={updateParams} setTitle={setTitle} />
+        </Suspense>
+      </PanelBoundary>
     </div>
   );
 }
