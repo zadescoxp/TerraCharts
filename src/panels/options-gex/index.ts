@@ -9,7 +9,7 @@ registerPanel<GexParams>({
   title: "Dealer Gamma",
   category: "options",
   icon: Magnet,
-  description: "Dealer gamma (GEX) and delta exposure by strike with the zero-gamma flip level.",
+  description: "Where dealers hedge, by strike",
   component: lazy(() => import("./GexPanel")),
   defaultParams: { channel: "terra", mode: "net", lower: "profile" },
   keywords: ["gex","gamma","dealer","dex","zero gamma","flip","walls"],
