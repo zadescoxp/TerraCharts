@@ -162,7 +162,7 @@ export default function OptionChainPanel(props: PanelProps<ChainParams>) {
         <PanelState loading={loading && !data} error={error} empty={!rows.length} emptyText={`No ${panel.base} options on the selected venues`}>
           <div ref={scroller} className="h-full overflow-auto">
             <table className="w-full border-collapse">
-              <thead className="sticky top-0 z-10 bg-surface text-[10px] uppercase tracking-wide text-faint">
+              <thead className="sticky top-0 z-10 bg-surface text-[11px] text-faint">
                 <tr className="border-b border-line">
                   <th colSpan={left.length} className="py-1 text-center font-medium text-up/80">Calls</th>
                   <th className="px-2" />
