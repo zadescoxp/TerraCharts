@@ -14,6 +14,11 @@ const OI_INTERVAL: Partial<Record<Resolution, string>> = {
   "5m": "5min", "15m": "15min", "30m": "30min", "1h": "1h", "4h": "4h", "1d": "1d",
 };
 
+/** Bybit `symbolType` → asset class. Everything else it lists is a coin. */
+const BYBIT_CLASS: Record<string, Instrument["assetClass"]> = {
+  stock: "us-stock", ETF: "us-stock", commodity: "commodity", forex: "fx",
+};
+
 export const bybit: VenueConnector = {
   maxKlines: 1000,
 
@@ -37,7 +42,7 @@ export const bybit: VenueConnector = {
           venueSymbol: s.symbol,
           base,
           quote: s.settleCoin,
-          assetClass: assetClassOf(base),
+          assetClass: BYBIT_CLASS[s.symbolType] ?? assetClassOf(base),
           linear: true,
           expiry: isFuture ? Number(s.deliveryTime) : undefined,
           tickSize: tick,
