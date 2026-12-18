@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the TerraCharts database
+
+[Service]
+Type=oneshot
+User=terracharts
+WorkingDirectory=/opt/terracharts/current
+Environment=TERRACHARTS_DATA_DIR=/var/lib/terracharts
+ExecStart=/usr/local/bin/node scripts/backup-db.mjs
+Nice=10
