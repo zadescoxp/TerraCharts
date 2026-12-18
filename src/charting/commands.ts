@@ -1,10 +1,11 @@
 "use client";
 
-import { BarChart3Icon, Camera, CandlestickChart, Ruler, Settings2, Sigma, Slash, Undo2, Redo2, Rows4, Minus, Layers } from "lucide-react";
+import { BarChart3Icon, Camera, CandlestickChart, Settings2, Sigma, Slash, Undo2, Redo2, Layers } from "lucide-react";
 import { registerCommand } from "@/core/commands";
 import { openPanel } from "@/core/workspace";
 import { activeChart } from "./active";
 import { INDICATORS } from "./catalog";
+import { ALL_TOOLS } from "./tools";
 
 /**
  * ⌘K commands for the chart window. Each acts on the active chart, opening a
@@ -36,10 +37,9 @@ export function registerChartCommands() {
   registerCommand({ id: "chart.settings", group: "Chart", title: "Chart settings", icon: Settings2, keywords: ["colors", "timezone", "grid"], run: () => withChart((c) => c.openSettings()) });
   registerCommand({ id: "chart.undo", group: "Chart", title: "Undo drawing", icon: Undo2, shortcut: "⌘Z", run: () => withChart((c) => c.undo()) });
   registerCommand({ id: "chart.redo", group: "Chart", title: "Redo drawing", icon: Redo2, shortcut: "⌘⇧Z", run: () => withChart((c) => c.redo()) });
-  registerCommand({ id: "chart.tool.trend", group: "Chart", title: "Draw trend line", icon: Slash, shortcut: "⌥T", run: () => withChart((c) => c.startTool("trend")) });
-  registerCommand({ id: "chart.tool.hline", group: "Chart", title: "Draw horizontal line", icon: Minus, shortcut: "⌥H", run: () => withChart((c) => c.startTool("hline")) });
-  registerCommand({ id: "chart.tool.fib", group: "Chart", title: "Draw Fib retracement", icon: Rows4, shortcut: "⌥F", run: () => withChart((c) => c.startTool("fibRet")) });
-  registerCommand({ id: "chart.tool.measure", group: "Chart", title: "Measure", icon: Ruler, shortcut: "⌥M", run: () => withChart((c) => c.startTool("measure")) });
+  for (const t of ALL_TOOLS) {
+    registerCommand({ id: `chart.tool.${t.id}`, group: "Chart", title: `Draw: ${t.label}`, icon: t.icon, shortcut: t.key, keywords: ["drawing", "tool"], run: () => withChart((c) => c.startTool(t.id)) });
+  }
   registerCommand({ id: "chart.drawings.clear", group: "Chart", title: "Remove all drawings", icon: Slash, run: () => withChart((c) => c.removeAllDrawings()) });
   for (const t of ["candles", "hollow", "bars", "line", "area", "heikin"]) {
     registerCommand({ id: `chart.type.${t}`, group: "Chart", title: `Chart type: ${t === "heikin" ? "Heikin Ashi" : t}`, icon: CandlestickChart, run: () => withChart((c) => c.setChartType(t)) });
