@@ -10,7 +10,7 @@ registerPanel<FundingParams>({
   title: "Funding",
   category: "futures",
   icon: Percent,
-  description: "Cross-venue funding matrix with backfilled funding history per venue.",
+  description: "Funding rates compared across exchanges",
   component: lazy(() => import("./FundingPanel")),
   defaultParams: { channel: "terra", mode: "apr", days: 30 },
   keywords: ["funding rate", "carry", "perpetual", "apr", "matrix"],
