@@ -8,7 +8,7 @@ try {
   await page.addInitScript(() => localStorage.setItem("terra.dev.gates", "off"));
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto(process.env.TERRA_URL ?? "http://127.0.0.1:3300");
+  await page.goto(`${process.env.TERRA_URL ?? "http://127.0.0.1:3300"}/terminal`);
   await page.locator("td.cursor-pointer").first().waitFor();
   await page.getByRole("button", { name: "Window", exact: true }).click();
   const result = await page.evaluate(() => {
