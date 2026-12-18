@@ -172,7 +172,7 @@ export function Stat({ label, value, tone, title }: { label: string; value: Reac
   const c = tone === "up" ? "text-up" : tone === "down" ? "text-down" : tone === "terra" ? "text-terra" : tone === "muted" ? "text-muted" : "text-text";
   return (
     <div className="flex min-w-0 flex-col leading-tight" title={title}>
-      <span className="text-[10px] uppercase tracking-wide text-faint">{label}</span>
+      <span className="text-[11px] text-faint">{label}</span>
       <span className={`num truncate text-[13px] font-medium ${c}`}>{value}</span>
     </div>
   );
