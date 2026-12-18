@@ -3,7 +3,7 @@ import { withAuth } from "@kinde-oss/kinde-auth-nextjs/middleware";
 import { kindeEnabled } from "@/auth/kindeConfig";
 
 /**
- * Refreshes an expiring Kinde session. Every path is public: the terminal works
+ * Refreshes an expiring Kinde session. Every path is public: the app works
  * signed out, and the account routes check the user themselves.
  */
 export async function proxy(req: NextRequest) {
@@ -13,5 +13,5 @@ export async function proxy(req: NextRequest) {
 
 // Only requests that read the session.
 export const config = {
-  matcher: ["/", "/api/auth/get-session", "/api/user/:path*", "/api/workspaces/:path*"],
+  matcher: ["/terminal", "/api/auth/get-session", "/api/user/:path*", "/api/workspaces/:path*"],
 };
