@@ -7,7 +7,7 @@ OpenMarket-style UI in **Host Grotesk**.
 Stack: Next.js 16 (App Router) · React 19 · Tailwind 4 · zustand ·
 **dockview** (resizable, tabbed, splittable, floating windows) · **KLineChart v10**
 (charting, drawing overlays, indicators) · **cmdk** (⌘K / Ctrl K) ·
-**Better Auth** + **SQLite** (better-sqlite3) · Siebly exchange SDKs
+**Kinde** sign-in, or Better Auth email accounts when Kinde is not configured, + **SQLite** (better-sqlite3) · Siebly exchange SDKs
 (`binance`, `bybit-api`, `okx-api`) + Deribit public API.
 
 Run: `npm run dev` → http://localhost:3300 · Typecheck: `npm run typecheck`.
@@ -51,8 +51,12 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
 - **Gating**: call `gate("extra-indicator" | "grid-layout" | ...)` before a gated
   action. No-login users can see all data and charts, open up to
   `ANON_LIMITS.panels` windows and add `ANON_LIMITS.indicatorsPerChart` indicator.
-- **Auth / session**: Better Auth at `/api/auth/*` (`src/auth/server.ts`), cookie
-  sessions, tables auto-migrated on first request. Client code reads the user
+- **Auth / session**: `/api/auth/*` is served by Kinde (`src/auth/kinde.ts`) when
+  all four `KINDE_*` variables are set, otherwise by Better Auth
+  (`src/auth/server.ts`). Setting only some of them is an error. `get-session`
+  has one shape for both. `proxy.ts` refreshes expiring Kinde tokens. Saved data
+  is keyed by user id, and no Kinde profile details are copied to our database.
+  Tables are created on first request. Client code reads the user
   from `useEntitlements` (`signedIn`, `user`); `src/shell/AccountMenu.tsx` keeps
   it in sync. Server routes get the user with `requireUser(req)` from
   `src/auth/session.ts` (401 when signed out, 403 on cross-origin writes).
@@ -74,9 +78,17 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
   from a `/api/backfill/*` route first, then append live data. Routes return
   `BackfillResponse<T>` (`data` oldest→newest, `hasMore` for paging back) and
   cache closed history in SQLite (`candles` / `series` tables in `src/server/db.ts`).
+- **Failure handling**: venue calls go through `withTimeout`. Identical candle
+  requests share one venue call. Live candle pages are never browser-cached.
+  A chart refills missed bars after a reconnect (`onGap` in `live/klines.ts`),
+  and failed history requests retry. `PanelBoundary` confines a crash to one
+  window. `/api/health` reports the database and each venue's price feed, and
+  the status bar shows any feed that is down, delayed or silent.
 - **Design**: use tokens from `app/globals.css` (`bg-surface`, `border-line`,
   `text-muted`, `text-up`, `text-down`, `text-terra` ...). Numbers use `.num`
-  (tabular). No new fonts. Dense, quiet, hairline borders; colour = meaning.
+  (tabular). No new fonts. Labels are
+  sentence case. `.sheet` is the menu and dialog surface, `.btn-primary` the one
+  main action. The gradient is reserved for the logo.
 
 ## Data sources
 
