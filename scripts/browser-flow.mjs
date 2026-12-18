@@ -40,11 +40,11 @@ try {
     const premiums = () => [...document.querySelectorAll("tbody tr")].filter((r) => /Deribit|Bybit/.test(r.textContent) && /Buy|Sell/.test(r.textContent)).map((r) => r.children[6].textContent);
     await page.waitForFunction(`(() => { const p = (${premiums})(); return p.length > 0 && p.every((x) => /[KMB]$/.test(x) && (!x.endsWith("K") || parseFloat(x.slice(1)) >= 50)); })()`, null, { timeout: 60_000 });
     const before = await rows.count();
-    const responses = [];
-    page.on("response", (r) => r.url().includes("kind=trades") && responses.push(r));
+    // Bybit answers from our own store, Deribit can take several seconds.
+    const older = page.waitForResponse((r) => r.url().includes("kind=trades") && r.url().includes("venue=deribit") && r.url().includes("end="), { timeout: 60_000 });
     await page.getByRole("button", { name: "Load previous 24h" }).click();
     await page.waitForFunction((n) => [...document.querySelectorAll("tbody tr")].filter((r) => /Deribit|Bybit/.test(r.textContent) && /Buy|Sell/.test(r.textContent)).length > n, before, { timeout: 60_000 });
-    assert.ok(responses.some((r) => r.url().includes("venue=deribit") && r.ok()));
+    assert.ok((await older).ok());
     assert.deepEqual(errors, []);
     console.log("PASS flow from both venues, venue filter, size filter and paging back", before, "->", await rows.count());
     await page.screenshot({ path: process.env.TERRA_SHOT ?? undefined });
