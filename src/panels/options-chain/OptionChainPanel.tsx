@@ -14,6 +14,7 @@ import {
   ExpiryTabs, LiveBadge, MiniSeg, OptionsToolbar, PanelState, Stat, StatRow,
   pickExpiry, useOptionsPanel, type OptionsParams,
 } from "@/options/ui/chrome";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 export interface ChainParams extends OptionsParams {
   expiry?: number | null;
@@ -307,7 +308,7 @@ function ContractDetail({ q, channel, onClose, hiddenColumns }: { hiddenColumns:
         ) : err ? (
           <div className="flex h-full items-center justify-center text-[11px] text-faint">{err}</div>
         ) : !bars ? (
-          <div className="flex h-full items-center justify-center text-[11px] text-faint">Loading history…</div>
+          <LogoLoader size={32} label="Loading price history" />
         ) : !bars.data.length ? (
           <div className="flex h-full items-center justify-center text-[11px] text-faint">{partial ? "No recent Bybit prints available" : "No trades in the last 14 days"}</div>
         ) : (
