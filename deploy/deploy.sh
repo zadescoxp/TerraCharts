@@ -4,6 +4,8 @@
 #   SERVER=terra@1.2.3.4 SITE=https://example.com deploy/deploy.sh
 # SSH options can be set in ~/.ssh/config, or in SSH_OPTS.
 set -euo pipefail
+# Settings can be kept in deploy/.env, which is not committed.
+ENV="$(dirname "$0")/.env"; if [ -f "$ENV" ]; then set -a; . "$ENV"; set +a; fi
 : "${SERVER:?}" "${SITE:?}"
 SSH="ssh ${SSH_OPTS:-}"
 cd "$(dirname "$0")/.."
