@@ -84,9 +84,14 @@ body {
   background: var(--color-terra-soft);
 }
 
+/* Keep scroll containers interactive, including horizontal tab strips. */
 * {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.12) transparent;
+  scrollbar-width: none !important;
+}
+
+*::-webkit-scrollbar,
+.dockview-theme-terra .dv-scrollable .dv-scrollbar {
+  display: none !important;
 }
 
 /* ---------- dockview theme ---------- */
@@ -116,7 +121,6 @@ body {
   --dv-sash-color: transparent;
   --dv-border-radius: var(--radius-panel);
   --dv-icon-hover-background-color: rgb(255 255 255 / 0.06);
-  --dv-scrollbar-background-color: rgb(255 255 255 / 0.1);
   --dv-gap-size: 6px;
   padding: 6px;
 }
