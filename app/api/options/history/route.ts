@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { RESOLUTION_MS, type Resolution } from "@/core/types";
 import { METRIC_KEYS, type MetricKey } from "@/options/analytics";
 import { dvolHistory, metricHistory, optionOhlc, optionTrades, realisedVol } from "@/server/options/history";
+import { startBybitOptionHistory } from "@/server/options/bybit";
 import { ensureSnapshotter } from "@/server/options/snapshotter";
 
 export const runtime = "nodejs";
@@ -12,6 +13,7 @@ export const runtime = "nodejs";
  *   kind=dvol    &base=BTC&res=1h|1d|12h|1m&end=&limit=      Deribit DVOL OHLC (vol points)
  *   kind=rv      &base=BTC&window=30&days=365                 realised vol (decimal)
  *   kind=ohlc    &instrument=deribit:option:BTC-...&res=1h    per-option OHLC (venue units)
+ *                  Bybit returns partial coverage from observed executions only.
  *   kind=trades  &base=BTC&since=&end=&limit=&minPremium=     option prints (Deribit), block flags
  *   kind=metric  &base=BTC&key=atm30&res=1h&end=&limit=       snapshotted chain metrics
  */
@@ -40,7 +42,8 @@ export async function GET(req: NextRequest) {
         break;
       case "ohlc": {
         const instrument = q.get("instrument");
-        if (!instrument || !/^(deribit|binance|okx):option:[A-Za-z0-9_.-]{1,100}$/.test(instrument)) return NextResponse.json({ error: "instrument required" }, { status: 400 });
+        if (!instrument || !/^(deribit|binance|okx|bybit):option:[A-Za-z0-9_.-]{1,100}$/.test(instrument)) return NextResponse.json({ error: "instrument required" }, { status: 400 });
+        if (instrument.startsWith("bybit:")) startBybitOptionHistory();
         body = await optionOhlc(instrument, res, end, int("limit", 500, 10, 5000));
         break;
       }
