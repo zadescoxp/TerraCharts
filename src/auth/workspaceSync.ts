@@ -3,11 +3,13 @@
 import { create } from "zustand";
 import type { DockviewApi } from "dockview-react";
 import { useWorkspace, type LinkChannel } from "@/core/workspace";
+import { isPhone } from "@/core/phone";
 import { prefsApi, type WorkspaceLinks } from "./client";
 
 /**
  * Server sync of the *current* layout for signed-in users, stored in the
- * per-user prefs under `CURRENT_KEY`.
+ * per-user prefs under `currentKey()`. Phones show one window at a time, so they
+ * keep their own and never touch the layout of wider screens.
  *
  * - Page load with a session ("restore"): if another device wrote last, the
  *   server layout replaces the local one silently.
@@ -17,8 +19,8 @@ import { prefsApi, type WorkspaceLinks } from "./client";
  * - Afterwards, layout and link-channel changes autosave (debounced).
  */
 
-export const CURRENT_KEY = "workspace.current";
-const LAST_PUSH_KEY = "terra.sync.lastPush"; // `${userId}:${updatedAt}` of this device's last write
+const currentKey = () => (isPhone() ? "workspace.current.phone" : "workspace.current");
+const lastPushKey = () => (isPhone() ? "terra.sync.lastPush.phone" : "terra.sync.lastPush"); // `${userId}:${updatedAt}` of this device's last write
 const DEBOUNCE_MS = 1500;
 
 export interface Snapshot {
@@ -38,6 +40,29 @@ export function takeSnapshot(api: DockviewApi): Snapshot {
 
 let applying = false;
 
+type DockLayout = { grid?: { root?: GridNode; width?: number; height?: number }; panels?: Record<string, unknown>; activeGroup?: string };
+type GridNode = { type: string; data: GridNode[] | { id?: string; views?: string[]; activeView?: string } };
+
+/** The same windows as tabs of one group, for a phone. */
+export function asOneGroup(layout: unknown): unknown {
+  const l = layout as DockLayout;
+  const views = Object.keys(l?.panels ?? {});
+  if (!views.length) return layout;
+  let activeView = views[0];
+  const visit = (n?: GridNode) => {
+    if (!n) return;
+    if (Array.isArray(n.data)) n.data.forEach(visit);
+    else if (n.data.activeView && n.data.id === l.activeGroup) activeView = n.data.activeView;
+  };
+  visit(l.grid?.root);
+  const width = l.grid?.width ?? 400, height = l.grid?.height ?? 600;
+  return {
+    grid: { root: { type: "branch", data: [{ type: "leaf", data: { id: "1", views, activeView }, size: width }], size: height }, width, height, orientation: "HORIZONTAL" },
+    panels: l.panels,
+    activeGroup: "1",
+  };
+}
+
 export function applySnapshot(api: DockviewApi, snap: Snapshot) {
   applying = true;
   try {
@@ -49,7 +74,7 @@ export function applySnapshot(api: DockviewApi, snap: Snapshot) {
         ...(optionsUnderlying as Record<LinkChannel, string> | undefined),
       },
     }));
-    api.fromJSON(snap.layout as Parameters<DockviewApi["fromJSON"]>[0]);
+    api.fromJSON((isPhone() ? asOneGroup(snap.layout) : snap.layout) as Parameters<DockviewApi["fromJSON"]>[0]);
   } finally {
     applying = false;
   }
@@ -79,6 +104,8 @@ export const useSyncOffer = create<SyncOfferState>(() => ({ offer: null, status:
 // ---- engine ------------------------------------------------------------------
 
 let userId: string | null = null;
+/** Where this session saves. Fixed when syncing starts. */
+let syncKey = "";
 let paused = true;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastPushed = "";
@@ -86,7 +113,7 @@ let wired = false;
 
 function recordPush(uid: string, updatedAt: number) {
   try {
-    localStorage.setItem(LAST_PUSH_KEY, `${uid}:${updatedAt}`);
+    localStorage.setItem(lastPushKey(), `${uid}:${updatedAt}`);
   } catch {}
 }
 
@@ -95,13 +122,14 @@ async function push(keepalive = false) {
   timer = undefined;
   const api = useWorkspace.getState().api;
   const uid = userId;
-  if (!api || !uid || paused) return;
+  // A window resized across the phone limit shows the other layout: do not mix them.
+  if (!api || !uid || paused || syncKey !== currentKey()) return;
   const snap = takeSnapshot(api);
   const body = JSON.stringify(snap);
   if (body === lastPushed) return;
   useSyncOffer.setState({ status: "saving" });
   try {
-    const r = await prefsApi.put(CURRENT_KEY, snap, { keepalive, headers: { "X-Terra-User": uid } });
+    const r = await prefsApi.put(syncKey, snap, { keepalive, headers: { "X-Terra-User": uid } });
     if (uid !== userId) return;
     lastPushed = body;
     recordPush(uid, r.updatedAt);
@@ -146,6 +174,7 @@ export async function onSessionUser(uid: string | null, interactive: boolean) {
   wire();
   clearTimeout(timer);
   userId = uid;
+  syncKey = currentKey();
   paused = true;
   lastPushed = "";
   useSyncOffer.setState({ offer: null, status: "idle" });
@@ -154,7 +183,7 @@ export async function onSessionUser(uid: string | null, interactive: boolean) {
   const api = await whenApi();
   let remote: Awaited<ReturnType<typeof prefsApi.get<Snapshot>>>;
   try {
-    remote = await prefsApi.get<Snapshot>(CURRENT_KEY, { headers: { "X-Terra-User": uid } });
+    remote = await prefsApi.get<Snapshot>(syncKey, { headers: { "X-Terra-User": uid } });
   } catch {
     // A failed read must not overwrite a layout stored on another device.
     if (uid === userId) useSyncOffer.setState({ status: "error" });
@@ -176,7 +205,7 @@ export async function onSessionUser(uid: string | null, interactive: boolean) {
   }
   let lastMine = "";
   try {
-    lastMine = localStorage.getItem(LAST_PUSH_KEY) ?? "";
+    lastMine = localStorage.getItem(lastPushKey()) ?? "";
   } catch {}
   const thisDeviceWroteLast = lastMine === `${uid}:${remote.updatedAt}`;
 
