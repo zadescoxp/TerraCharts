@@ -15,7 +15,7 @@ try {
   const button = title => page.locator(`button[title^="${title}"]`).first();
   const drawings = () => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "[]"), storageKey);
   const bars = page.waitForResponse(r => r.url().includes("/api/backfill/klines") && r.ok());
-  await page.goto(process.env.TERRA_URL ?? "http://127.0.0.1:3300");
+  await page.goto(`${process.env.TERRA_URL ?? "http://127.0.0.1:3300"}/terminal`);
   assert.ok((await (await bars).json()).data.length, "No candle history");
   await page.getByText("BTC · 1h", { exact: true }).first().waitFor();
   await button("Cursor").waitFor();
