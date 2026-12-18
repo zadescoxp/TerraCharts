@@ -53,10 +53,16 @@ export const useEntitlements = create<EntitlementState>((set) => ({
   closePrompt: () => set({ prompt: null }),
 }));
 
-/** Returns true if allowed; otherwise opens the sign-in prompt. */
+
+/**
+ * Gates are OFF unless NEXT_PUBLIC_AUTH_GATES=on (testing phase). All gate
+ * points stay wired; flip the env var to enforce sign-in again.
+ */
+export const GATES_ENABLED = process.env.NEXT_PUBLIC_AUTH_GATES === "on";
+
 export function gate(feature: GatedFeature): boolean {
   const s = useEntitlements.getState();
-  if (s.signedIn) return true;
+  if (s.signedIn || !GATES_ENABLED) return true;
   s.openPrompt(feature);
   return false;
 }

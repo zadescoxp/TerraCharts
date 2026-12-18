@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import type { DockviewApi } from "dockview-react";
 import type { Instrument } from "./types";
-import { ANON_LIMITS, gate, useEntitlements } from "./entitlements";
+import { ANON_LIMITS, GATES_ENABLED, gate, useEntitlements } from "./entitlements";
 import { getPanel } from "./panels";
 
 /**
@@ -67,7 +67,7 @@ export function openPanel(
   const { api } = useWorkspace.getState();
   const def = getPanel(panelType);
   if (!api || !def) return;
-  if (!useEntitlements.getState().signedIn && api.panels.length >= ANON_LIMITS.panels) {
+  if (GATES_ENABLED && !useEntitlements.getState().signedIn && api.panels.length >= ANON_LIMITS.panels) {
     if (!gate("multi-panel")) return;
   }
   const id = `${panelType}-${Date.now().toString(36)}-${panelSeq++}`;
