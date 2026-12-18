@@ -1,5 +1,6 @@
 "use client";
 
+import { isPhone } from "@/core/phone";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, LayoutDashboard, Loader2, Pencil, Save, Search, Trash2, X } from "lucide-react";
 import {
@@ -134,7 +135,8 @@ function WorkspacesBody({ dialog }: { dialog: WorkspacesDialogMode }) {
                 Save new
               </button>
             </div>
-            {active && (
+            {/* A phone holds no arrangement, so updating from one would flatten the saved windows. */}
+            {active && !isPhone() && (
               <button
                 type="button"
                 disabled={!!busy}
@@ -241,7 +243,7 @@ function WorkspacesBody({ dialog }: { dialog: WorkspacesDialogMode }) {
                         </button>
                       </span>
                     ) : (
-                      <span className="flex items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                      <span className="flex items-center opacity-0 phone:opacity-100 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                         <button
                           onClick={() => setEditing({ id: w.id, name: w.name })}
                           className="rounded-md p-1.5 text-faint hover:bg-white/5 hover:text-text"
