@@ -11,11 +11,13 @@ import { RESOLUTION_MS, type BackfillResponse, type Candle, type Resolution, typ
  * `/api/backfill/*` as the chart scrolls back. The newest points are refreshed
  * in the background every HEAD_TTL; listeners are told so indicators recalc.
  */
-export type SeriesKind = "oi" | "funding" | "lsr" | "index" | "premium" | "taker" | "close";
+type ChartPoint = SeriesPoint & { short?: number };
+export type SeriesKind = "liquidations" | "oi" | "funding" | "lsr" | "index" | "premium" | "taker" | "close";
 
 interface Entry {
-  points: SeriesPoint[];
+  points: ChartPoint[];
   oldest: number; // oldest time requested so far (inclusive window start)
+  requestedFrom?: number;
   exhausted: boolean;
   unsupported: boolean;
   headAt: number;
@@ -39,13 +41,13 @@ export function subscribeSeries(kind: SeriesKind, inst: string, res: Resolution,
   };
 }
 
-function merge(a: SeriesPoint[], b: SeriesPoint[]) {
+function merge(a: ChartPoint[], b: ChartPoint[]) {
   if (!a.length) return b;
   if (!b.length) return a;
-  const m = new Map<number, number>();
-  for (const p of a) m.set(p.time, p.value);
-  for (const p of b) m.set(p.time, p.value);
-  return [...m.entries()].sort((x, y) => x[0] - y[0]).map(([time, value]) => ({ time, value }));
+  const m = new Map<number, ChartPoint>();
+  for (const p of a) m.set(p.time, p);
+  for (const p of b) m.set(p.time, p);
+  return [...m.values()].sort((x, y) => x.time - y.time);
 }
 
 async function fetchPage(kind: SeriesKind, inst: string, res: Resolution, end: number, start: number) {
@@ -61,6 +63,10 @@ async function fetchPage(kind: SeriesKind, inst: string, res: Resolution, end: n
   const qs = new URLSearchParams({ instrument: inst, res, end: String(end), start: String(start) });
   const r = await fetch(`/api/backfill/${kind}?${qs}`);
   if (!r.ok) throw new Error(`${kind} ${r.status}`);
+  if (kind === "liquidations") {
+    const b = await r.json() as BackfillResponse<{ time: number; long: number; short: number }> & { unsupported?: boolean };
+    return { data: b.data.map(({time, long, short}) => ({time, value: long, short})), hasMore: b.hasMore, unsupported: !!b.unsupported };
+  }
   const b = (await r.json()) as BackfillResponse<SeriesPoint> & { unsupported?: boolean };
   return { data: b.data, hasMore: b.hasMore, unsupported: !!b.unsupported };
 }
@@ -75,7 +81,7 @@ function entry(k: string): Entry {
 }
 
 /** Load history back to `from`; resolves with the cached points (ascending). */
-export function ensureSeries(kind: SeriesKind, inst: string, res: Resolution, from: number): Promise<SeriesPoint[]> {
+export function ensureSeries(kind: SeriesKind, inst: string, res: Resolution, from: number): Promise<ChartPoint[]> {
   const k = keyOf(kind, inst, res);
   const e = entry(k);
   const step = RESOLUTION_MS[res];
@@ -90,7 +96,12 @@ export function ensureSeries(kind: SeriesKind, inst: string, res: Resolution, fr
       e.unsupported = p.unsupported;
       e.headAt = now;
     }
-    for (let i = 0; i < MAX_PAGES && !e.exhausted && e.oldest > from + step; i++) {
+    // OKX supplies event pages rather than candles. Bound the initial load so
+    // a busy market does not block rendering on dozens of serial requests.
+    const eventPages = kind === "liquidations" && inst.startsWith("okx:");
+    const pages = eventPages ? Number(e.requestedFrom != null && from < e.requestedFrom) : MAX_PAGES;
+    e.requestedFrom = Math.min(e.requestedFrom ?? Infinity, from);
+    for (let i = 0; i < pages && !e.exhausted && e.oldest > from + step; i++) {
       const p = await fetchPage(kind, inst, res, e.oldest, from);
       const older = p.data.filter((x) => x.time < e.oldest);
       e.points = merge(older, e.points);
