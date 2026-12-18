@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
   try {
     const body = await backfillKlines(instrument, res, end, limit);
     return NextResponse.json(body, {
-      headers: { "Cache-Control": "public, max-age=5, stale-while-revalidate=30" },
+      // A live page must never come from a browser cache: a bar could close unseen.
+      headers: { "Cache-Control": end > Date.now() ? "no-store" : "public, max-age=60, stale-while-revalidate=600" },
     });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });
