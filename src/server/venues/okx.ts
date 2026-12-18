@@ -36,6 +36,7 @@ export const okx: VenueConnector = {
           expiry: kind === "future" ? Number(s.expTime) : undefined,
           tickSize: tick,
           stepSize: Number(s.lotSz) * Number(s.ctVal || 1),
+          contractSize: Number(s.ctVal) * Number(s.ctMult || 1),
           pricePrecision: decimals(tick),
           label: kind === "perp" ? `${base}-PERP${linear ? "" : " (inv)"}` : s.instId,
         });
