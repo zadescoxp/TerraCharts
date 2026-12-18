@@ -1,0 +1,12 @@
+# HOST is replaced by deploy/deploy.sh. Caddy gets and renews the certificate itself.
+HOST {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy 127.0.0.1:3300
+}
