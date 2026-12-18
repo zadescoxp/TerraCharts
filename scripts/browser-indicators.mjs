@@ -10,6 +10,7 @@ const points = new Map();
 
 try {
   const page = await browser.newPage({ viewport: { width: 1540, height: 970 } });
+  await page.addInitScript(() => localStorage.setItem("terra.dev.gates", "off"));
   page.setDefaultTimeout(5000);
   page.on("pageerror", (e) => failures.push(e.message));
   page.on("response", async (response) => {
