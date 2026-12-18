@@ -35,7 +35,7 @@ Node 22 in `/usr/local`, Caddy, a `terracharts` system user, and settings in
 `/etc/terracharts/env`. It runs the app as a service behind HTTPS, limits
 requests per visitor and backs up daily. Publish the committed code with
 `SERVER=user@host SITE=https://example.com deploy/deploy.sh`. Use a region the
-exchanges accept: Binance and Bybit refuse US servers.
+exchanges accept (settings can be kept in `deploy/.env`): Binance and Bybit refuse US servers.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md). Market data via [Siebly](https://siebly.io)'s
 exchange SDKs and Deribit's public API.
