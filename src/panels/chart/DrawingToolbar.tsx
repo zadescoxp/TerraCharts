@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import {
   ChevronRight, Cloud, Eye, EyeOff, Lock, LockOpen, Magnet, MousePointer2, PencilLine, Redo2, Trash2Icon, Undo2,
 } from "lucide-react";
-import { gate, useEntitlements } from "@/core/entitlements";
+import { useEntitlements } from "@/core/entitlements";
 import type { DrawingManager, Magnet as MagnetMode } from "@/charting/drawings";
 import { TOOL_BY_ID, TOOL_GROUPS, type ToolGroup } from "@/charting/tools";
 import { IconBtn, Divider, Popover, cx } from "./ui";
@@ -142,7 +142,7 @@ export function DrawingToolbar({
       <IconBtn
         title={signedIn ? "Drawings sync across devices" : "Sync drawings across devices (sign in)"}
         active={signedIn}
-        onClick={() => gate("drawing-sync")}
+        onClick={() => !signedIn && useEntitlements.getState().openPrompt("drawing-sync")}
       >
         <Cloud size={15} />
       </IconBtn>
