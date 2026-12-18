@@ -7,7 +7,9 @@ import {
 import type { Resolution } from "@/core/types";
 import { SWATCHES } from "@/charting/palette";
 import { ALL_RES } from "./types";
-import { DEFAULT_SETTINGS, type ChartSettings, type ChartType } from "./theme";
+import { ZONES, zoneLabel } from "@/core/settings";
+import { openSettings } from "@/core/settingsDialog";
+import type { ChartSettings, ChartType } from "./theme";
 import { Btn, MenuItem, MenuLabel, Modal, Popover, Swatch, cx } from "./ui";
 
 const RES_GROUPS: { label: string; list: Resolution[] }[] = [
@@ -152,21 +154,19 @@ export function ChartTypeMenu({ value, onChange }: { value: ChartType; onChange:
   );
 }
 
-const ZONES = [
-  "UTC", "local", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Berlin",
-  "Asia/Dubai", "Asia/Kolkata", "Asia/Singapore", "Asia/Hong_Kong", "Asia/Tokyo", "Australia/Sydney",
-];
-
 export function ChartSettingsDialog({
   open,
   onClose,
   value,
   onChange,
+  onReset,
 }: {
   open: boolean;
   onClose: () => void;
   value: ChartSettings;
   onChange: (s: Partial<ChartSettings>) => void;
+  /** Drop this chart's own settings and follow the app-wide ones. */
+  onReset: () => void;
 }) {
   const row = "flex items-center justify-between gap-3 text-[12px] text-muted";
   const toggle = (k: "grid" | "lastPriceLine" | "highLowMarks") => (
@@ -184,11 +184,12 @@ export function ChartSettingsDialog({
     <Modal
       open={open}
       onClose={onClose}
-      title="Chart settings"
+      title="Settings for this chart"
       width={420}
       footer={
         <>
-          <Btn onClick={() => onChange(DEFAULT_SETTINGS)}>Reset</Btn>
+          <Btn onClick={onReset}>Reset</Btn>
+          <Btn onClick={() => (onClose(), openSettings("chart"))}>Change for all charts</Btn>
           <div className="flex-1" />
           <Btn primary onClick={onClose}>
             Done
@@ -241,7 +242,7 @@ export function ChartSettingsDialog({
             >
               {ZONES.map((z) => (
                 <option key={z} value={z}>
-                  {z === "local" ? "Local (browser)" : z}
+                  {zoneLabel(z)}
                 </option>
               ))}
             </select>
