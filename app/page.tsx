@@ -1,5 +1,80 @@
-import { TerminalLoader } from "@/shell/TerminalLoader";
+import { Archivo } from "next/font/google";
+import Link from "next/link";
+import { Logo } from "@/shell/Logo";
+import { Cool } from "@/landing/Cool";
+import { Heat } from "@/landing/Heat";
+import { FeatureWindow, HeroStage, ThermalMark } from "@/landing/client";
+import "@/landing/landing.css";
+
+// The logo's typeface, for headlines only.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
+
+const FEATURES = [
+  { title: "Every strike, side by side", text: "Calls, puts and Greeks from four exchanges.", panel: "options-chain", side: "right", params: { channel: "teal" } },
+  { title: "Follow the big trades", text: "Large option trades, as they print.", panel: "options-flow", side: "left" },
+  { title: "See volatility in 3D", text: "Every strike and expiry at once.", panel: "options-surface", side: "full", params: { view: "3d" } },
+  { title: "Know where dealers hedge", text: "Gamma at every strike, and where it flips.", panel: "options-gex", side: "right" },
+  { title: "Compare funding everywhere", text: "Every exchange, one table.", panel: "funding", side: "left" },
+] as const;
+
+const VENUES = [
+  ["binance", "Binance"], ["bybit", "Bybit"], ["okx", "OKX"], ["deribit", "Deribit"],
+  ["hyperliquid", "Hyperliquid"], ["bitget", "Bitget"], ["gate", "Gate"],
+] as const;
 
 export default function Page() {
-  return <TerminalLoader />;
+  return (
+    <div className={`landing ${archivo.variable}`}>
+      <Heat />
+      <header className="landing-nav">
+        <Link href="/" aria-label="TerraCharts home"><Logo /></Link>
+        <Link href="/terminal" className="btn-primary landing-open">Open terminal</Link>
+      </header>
+      <main>
+        <HeroStage>
+          <Cool title className="landing-title">
+            <h1>See where the market is hot</h1>
+            <p>Live charts, options and flow for crypto and stocks.</p>
+            <Link href="/terminal" className="landing-cta">Open terminal</Link>
+          </Cool>
+        </HeroStage>
+
+        {FEATURES.map((f) => (
+          <section key={f.panel} className={`landing-feature landing-${f.side}`}>
+            <Cool className="landing-copy">
+              <h2>{f.title}</h2>
+              <p>{f.text}</p>
+            </Cool>
+            <div className="landing-slot">
+              <FeatureWindow panel={f.panel} side={f.side} params={"params" in f ? f.params : undefined} />
+            </div>
+          </section>
+        ))}
+
+        <section className="landing-venues">
+          <Cool className="landing-copy">
+            <h2>Seven exchanges, one screen</h2>
+          </Cool>
+          <ul>
+            {VENUES.map(([id, name]) => (
+              <li key={id}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
+                <img src={`/logos/venues/${id}.svg`} alt="" width={44} height={44} loading="lazy" />
+                {name}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="landing-end">
+          <ThermalMark />
+          <Cool className="landing-copy">
+            <h2>It’s live right now</h2>
+            <Link href="/terminal" className="landing-cta">Open terminal</Link>
+          </Cool>
+        </section>
+      </main>
+      <footer className="landing-foot">TerraCharts shows market data. It is not financial advice.</footer>
+    </div>
+  );
 }
