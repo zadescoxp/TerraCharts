@@ -66,7 +66,7 @@ function fmtVol(v: number) {
 }
 
 /** KLineChart styles matched to the TerraCharts tokens in globals.css. */
-export function buildStyles(s: ChartSettings, type: ChartType, precision = 2): DeepPartial<Styles> {
+export function buildStyles(s: ChartSettings, type: ChartType, precision = 2, phone = false): DeepPartial<Styles> {
   const UP = s.upColor;
   const DOWN = s.downColor;
   const NEUTRAL = COLORS.muted;
@@ -87,7 +87,7 @@ export function buildStyles(s: ChartSettings, type: ChartType, precision = 2): D
       { title: "H ", value: { text: f(c.high), color: col } },
       { title: "L ", value: { text: f(c.low), color: col } },
       { title: "C ", value: { text: f(c.close), color: col } },
-      { title: "", value: { text: `${chg >= 0 ? "+" : ""}${f(chg)} (${chg >= 0 ? "+" : ""}${pct.toFixed(2)}%)`, color: col } },
+      { title: "", value: { text: phone ? `${chg >= 0 ? "+" : ""}${pct.toFixed(2)}%` : `${chg >= 0 ? "+" : ""}${f(chg)} (${chg >= 0 ? "+" : ""}${pct.toFixed(2)}%)`, color: col } },
       { title: "Vol ", value: { text: fmtVol(c.volume ?? 0), color: COLORS.muted } },
     ];
   };
@@ -132,7 +132,8 @@ export function buildStyles(s: ChartSettings, type: ChartType, precision = 2): D
       tooltip: {
         showRule: "always",
         showType: "standard",
-        title: { show: true, color: COLORS.text, family: FONT, size: 12, weight: "600", template: "{name} · {period}" } as never,
+        // The toolbar above already names the market, and a phone has no room to repeat it.
+        title: { show: !phone, color: COLORS.text, family: FONT, size: 12, weight: "600", template: "{name} · {period}" } as never,
         legend: { color: COLORS.faint, family: FONT, size: 11, marginLeft: 6, template: legend } as never,
       },
     },
