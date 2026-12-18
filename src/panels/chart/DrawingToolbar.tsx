@@ -39,15 +39,16 @@ export function DrawingToolbar({
       </IconBtn>
       <Divider vertical />
       {TOOL_GROUPS.map((g) => {
-        const tool = TOOL_BY_ID[lastByGroup[g.id]] ?? g.tools[0];
-        const groupActive = g.tools.some((t) => t.id === st.activeTool);
-        const Icon = (groupActive ? TOOL_BY_ID[st.activeTool!] : tool).icon;
+        const active = g.tools.find((t) => t.id === st.activeTool);
+        const tool = active ?? TOOL_BY_ID[lastByGroup[g.id]] ?? g.tools[0];
+        const groupActive = !!active;
+        const Icon = tool.icon;
         return (
           <div key={g.id} className="group/tool relative">
             <IconBtn
-              title={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ""}`}
+              title={`${tool.label}${tool.key ? ` (${tool.key})` : ""}`}
               active={groupActive}
-              onClick={() => pick(g, groupActive ? st.activeTool! : tool.id)}
+              onClick={() => pick(g, tool.id)}
             >
               <Icon size={15} />
             </IconBtn>
@@ -69,6 +70,8 @@ export function DrawingToolbar({
                 <button
                   key={t.id}
                   type="button"
+                  aria-label={t.label}
+                  aria-keyshortcuts={t.key}
                   onClick={() => pick(g, t.id)}
                   className={cx(
                     "flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-[12px]",
@@ -77,7 +80,7 @@ export function DrawingToolbar({
                 >
                   <t.icon size={14} />
                   {t.label}
-                  {t.shortcut && <kbd className="ml-auto text-[10px] text-faint">{t.shortcut.replace("Alt+", "⌥")}</kbd>}
+                  {t.key && <kbd className="ml-auto text-[11px] text-faint">{t.key}</kbd>}
                 </button>
               ))}
             </Popover>
