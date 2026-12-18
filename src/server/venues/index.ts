@@ -1,6 +1,7 @@
 import "server-only";
 import type { Instrument, Venue } from "@/core/types";
 import { cached } from "../db";
+import { withTimeout } from "../timeout";
 import { binance } from "./binance";
 import { bybit } from "./bybit";
 import { okx } from "./okx";
@@ -28,7 +29,7 @@ export async function venueList(v: Venue, c: VenueConnector = CONNECTORS[v]!): P
   // Connectors return raw lists; classification, names, logos and labels are applied here
   // (idempotent, so the new venues that already enrich are unaffected).
   return cached(`instruments:v${CATALOG_VERSION}:${v}`, TTL, async () => {
-    const list = await c.listInstruments();
+    const list = await withTimeout(c.listInstruments(), 25_000, v);
     return SELF_ENRICHED.has(v) ? list : list.map((i) => enrich(i));
   });
 }
