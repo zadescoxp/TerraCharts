@@ -66,7 +66,7 @@ export function IndicatorSettings({
       <div className="space-y-5 p-4">
         {inputs.length > 0 && (
           <section>
-            <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-faint">Inputs</div>
+            <div className="mb-2 text-[11px] font-medium text-faint">Inputs</div>
             <div className="space-y-2">
               {inputs.map((inp, i) => (
                 <label key={inp.label} className="flex items-center justify-between gap-3 text-[12px] text-muted">
@@ -85,7 +85,7 @@ export function IndicatorSettings({
         )}
         {lines.length > 0 && (
           <section>
-            <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-faint">Style</div>
+            <div className="mb-2 text-[11px] font-medium text-faint">Style</div>
             <div className="space-y-2">
               {lines.map((l, i) => (
                 <div key={i} className="relative flex items-center justify-between text-[12px] text-muted">
@@ -115,7 +115,7 @@ export function IndicatorSettings({
           </section>
         )}
         <section>
-          <div className="mb-2 text-[10px] font-medium uppercase tracking-wider text-faint">Placement</div>
+          <div className="mb-2 text-[11px] font-medium text-faint">Placement</div>
           <div className="flex gap-1">
             {(["main", "sub"] as const).map((p) => (
               <button
