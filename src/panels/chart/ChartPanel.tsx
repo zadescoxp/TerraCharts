@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { init, dispose, type Chart, type Indicator, type KLineData, type PeriodType } from "klinecharts";
-import { BellPlus, Camera, Layers, Settings2, Sigma, X } from "lucide-react";
+import { BellPlus, PencilRuler, Camera, Layers, Settings2, Sigma, X } from "lucide-react";
 import type { PanelProps } from "@/core/panels";
 import { useWorkspace, type LinkChannel } from "@/core/workspace";
 import { ANON_LIMITS, gate, useEntitlements, useGuest } from "@/core/entitlements";
@@ -29,6 +29,7 @@ import { IndicatorDialog } from "./IndicatorDialog";
 import { IndicatorSettings, type LineInfo } from "./IndicatorSettings";
 import { ChartSettingsDialog, ChartTypeMenu, ResolutionPicker } from "./Chrome";
 import { Divider, IconBtn, cx } from "./ui";
+import { usePhone } from "@/core/phone";
 import { LogoLoader } from "@/shell/LogoLoader";
 
 export type { ChartParams } from "./types";
@@ -104,6 +105,8 @@ function chartSettings(app: Settings, own?: Partial<ChartSettings>): ChartSettin
 const ALERT_GROUP = "terra-alerts";
 
 export default function ChartPanel({ panelId, params, updateParams, setTitle }: PanelProps<ChartParams>) {
+  const phone = usePhone();
+  const [drawing, setDrawing] = useState(false);
   const channel = (params.channel ?? "terra") as LinkChannel;
   const res = (params.resolution ?? "1h") as Resolution;
   const chartType = (params.chartType ?? "candles") as ChartType;
@@ -406,8 +409,8 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
 
   // ---------- styles / timezone / scale ----------
   useEffect(() => {
-    chartRef.current?.setStyles(buildStyles(settings, chartType, inst?.pricePrecision ?? 2));
-  }, [settings, chartType, inst?.pricePrecision, dm]);
+    chartRef.current?.setStyles(buildStyles(settings, chartType, inst?.pricePrecision ?? 2, phone));
+  }, [settings, chartType, inst?.pricePrecision, dm, phone]);
 
   useEffect(() => {
     chartRef.current?.setTimezone(zoneOf(settings.timezone));
@@ -629,7 +632,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
           type="button"
           onClick={() => setIndOpen(true)}
           title="Indicators"
-          className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] text-muted hover:bg-white/6 hover:text-text"
+          className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[12px] text-muted hover:bg-white/6 hover:text-text phone:h-10 phone:text-[13px]"
         >
           <Sigma size={14} />
           Indicators
@@ -652,6 +655,11 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
             </button>
           </span>
         ))}
+        {phone && (
+          <IconBtn title={drawing ? "Hide drawing tools" : "Drawing tools"} active={drawing} onClick={() => setDrawing(!drawing)}>
+            <PencilRuler size={15} />
+          </IconBtn>
+        )}
         <div className="ml-auto flex items-center gap-0.5">
           {status && <span className="pr-2 text-[11px] text-faint">{status}</span>}
           <div className="flex items-center rounded-md">
@@ -679,7 +687,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
         </div>
       </Toolbar>
       <div className="flex min-h-0 flex-1">
-        {dm && (
+        {dm && (!phone || drawing) && (
           <DrawingToolbar
             dm={dm}
             lastByGroup={params.tools ?? {}}
