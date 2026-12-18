@@ -5,7 +5,7 @@ import { init, dispose, type Chart, type Indicator, type KLineData, type PeriodT
 import { BellPlus, Camera, Layers, Settings2, Sigma, X } from "lucide-react";
 import type { PanelProps } from "@/core/panels";
 import { useWorkspace, type LinkChannel } from "@/core/workspace";
-import { ANON_LIMITS, gate, useEntitlements } from "@/core/entitlements";
+import { ANON_LIMITS, gate, useEntitlements, useGuest } from "@/core/entitlements";
 import type { BackfillResponse, Candle, Resolution } from "@/core/types";
 import { getSettings, useSettings, zoneOf, type Settings } from "@/core/settings";
 import { openAlertForm, useAlerts } from "@/alerts/store";
@@ -111,8 +111,15 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
   const favorites = params.favorites ?? DEFAULT_FAVORITES;
   const appSettings = useSettings((s) => s);
   const settings = useMemo<ChartSettings>(() => chartSettings(appSettings, params.settings), [appSettings, params.settings]);
-  const indicators = useMemo(() => normalizeIndicators(params.indicators), [params.indicators]);
-  const compare = useMemo(() => params.compare ?? [], [params.compare]);
+  const guest = useGuest();
+  // A saved layout can hold more than a guest may use.
+  const indicators = useMemo(() => {
+    const all = normalizeIndicators(params.indicators);
+    if (!guest) return all;
+    let n = 0;
+    return all.filter((i) => INDICATOR_BY_NAME[i.name]?.free || n++ < ANON_LIMITS.indicatorsPerChart);
+  }, [params.indicators, guest]);
+  const compare = useMemo(() => (guest ? [] : (params.compare ?? [])), [params.compare, guest]);
   const instrumentId = useWorkspace((s) => s.channels[channel]);
   const allInstruments = useWorkspace((s) => s.instruments);
   const inst = useInstrument(instrumentId);
@@ -526,6 +533,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
   // ---------- actions ----------
   const pickInstrument = usePalette((s) => s.pickInstrument);
   const openCompare = useCallback(() => {
+    if (!gate("compare")) return;
     pickInstrument((i) => {
       const cur = live.current.compare;
       if (cur.some((c) => c.id === i.id) || i.id === instrumentId) return;
