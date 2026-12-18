@@ -83,14 +83,14 @@ try {
     localStorage[key] = JSON.stringify(saved);
   });
   await a.page.reload();
-  await a.page.getByText("This window needs a free account.").waitFor();
+  await a.page.getByText("This window needs an account.").waitFor();
   await a.page.getByRole("button", { name: /^Indicators\s*1$/ }).waitFor();
   await a.page.getByRole("button", { name: "Sign in to open" }).click();
   await blocked("Sign in to use this window.");
   console.log("PASS guest limits prompt for sign-in");
 
   await authenticate(a.page, a.dialog, true);
-  await a.page.getByText("This window needs a free account.").waitFor({ state: "detached" });
+  await a.page.getByText("This window needs an account.").waitFor({ state: "detached" });
   console.log("PASS signing in unlocks the window in place");
   await menu(a.page, "Window", "Strategy Builder");
   const presets = a.page.locator("select", { has: a.page.locator("option", { hasText: "Presets…" }) });
@@ -133,7 +133,7 @@ try {
   await failed;
   await a.page.waitForTimeout(1500);
   await presets.waitFor();
-  assert.equal(await a.page.getByText("This window needs a free account.").count(), 0);
+  assert.equal(await a.page.getByText("This window needs an account.").count(), 0);
   await a.context.unroute("**/api/auth/get-session*");
   await a.page.reload();
   await a.page.getByRole("button", { name: "Ada L" }).waitFor();
