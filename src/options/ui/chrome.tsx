@@ -167,7 +167,7 @@ export function PanelState({
 export function Stat({ label, value, tone, title }: { label: string; value: React.ReactNode; tone?: "up" | "down" | "terra" | "muted"; title?: string }) {
   const c = tone === "up" ? "text-up" : tone === "down" ? "text-down" : tone === "terra" ? "text-terra" : tone === "muted" ? "text-muted" : "text-text";
   return (
-    <div className="flex min-w-0 flex-col leading-tight" title={title}>
+    <div className="flex shrink-0 flex-col whitespace-nowrap leading-tight" title={title}>
       <span className="text-[11px] text-faint">{label}</span>
       <span className={`num truncate text-[13px] font-medium ${c}`}>{value}</span>
     </div>
