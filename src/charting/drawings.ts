@@ -2,7 +2,7 @@
 
 import type { Chart, Overlay, OverlayCreate, OverlayEvent, OverlayMode } from "klinecharts";
 import { prefsApi } from "@/auth/client";
-import { useEntitlements } from "@/core/entitlements";
+import { ANON_LIMITS, gate, useEntitlements } from "@/core/entitlements";
 import {
   DEFAULT_STYLE, POSITION_OVERLAYS, TEXT_OVERLAYS, fillStyle, labelStyle, lineStyle,
   type DrawStyle, type DrawingExtend,
@@ -290,11 +290,16 @@ export class DrawingManager {
   };
 
   // ---------- tools ----------
+  /** Guests get a few drawings per market; one more opens the sign-in prompt. */
+  private mayAdd() {
+    return this.state.count < ANON_LIMITS.drawings || gate("drawings");
+  }
+
   startTool = (toolId: string | null) => {
     this.cancel();
     if (!toolId) return this.set({ activeTool: null });
     const tool = TOOL_BY_ID[toolId];
-    if (!tool) return;
+    if (!tool || !this.mayAdd()) return;
     const s = this.state.style;
     this.chart.createOverlay({
       name: tool.overlay,
@@ -418,7 +423,7 @@ export class DrawingManager {
 
   clone = (id: string) => {
     const o = this.getOverlay(id);
-    if (!o) return;
+    if (!o || !this.mayAdd()) return;
     const d = this.serialize().find((_, i) => this.overlays()[i]?.id === id);
     if (!d) return;
     const period = this.chart.getPeriod();
