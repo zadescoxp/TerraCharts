@@ -32,10 +32,11 @@ wait "$PACKAGES"
 
 REL="/opt/terracharts/releases/$ID"
 $SSH "$SERVER" "mkdir -p $REL"
-rsync -az --chmod=D755,Fgo+r --exclude node_modules --exclude .next/cache --exclude .next/dev -e "$SSH" "$WORK/" "$SERVER:$REL/"
+rsync -az --exclude node_modules --exclude .next/cache --exclude .next/dev -e "$SSH" "$WORK/" "$SERVER:$REL/"
 $SSH "$SERVER" "REL=$REL LOCK=$LOCK HOST=${SITE#https://} bash -s" <<'REMOTE'
 set -euo pipefail
 cd "$REL"
+chmod -R a+rX . # the service runs as another user
 cp -al "/opt/terracharts/modules/$LOCK/node_modules" node_modules
 ln -sfn /var/cache/terracharts .next/cache
 sed "s/^HOST /$HOST /" deploy/Caddyfile | sudo tee /etc/caddy/Caddyfile >/dev/null
