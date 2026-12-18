@@ -44,7 +44,7 @@ export function ResolutionPicker({
           key={r}
           type="button"
           onClick={() => onChange(r)}
-          className={cx("num h-6 rounded-md px-1.5 text-[12px]", r === value ? "bg-white/8 text-text" : "text-muted hover:text-text")}
+          className={cx("num h-6 rounded-md px-1.5 text-[12px] phone:h-10 phone:px-2.5 phone:text-[13px]", r === value ? "bg-white/8 text-text" : "text-muted hover:text-text")}
         >
           {r}
         </button>
@@ -54,7 +54,7 @@ export function ResolutionPicker({
         type="button"
         aria-label="All resolutions"
         onClick={() => setOpen((o) => !o)}
-        className="flex h-6 w-5 items-center justify-center rounded-md text-faint hover:text-text"
+        className="flex h-6 w-5 items-center justify-center rounded-md text-faint hover:text-text phone:h-10 phone:w-8"
       >
         <ChevronDown size={13} />
       </button>
