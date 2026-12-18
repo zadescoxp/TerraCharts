@@ -10,7 +10,7 @@ registerPanel<ScreenerParams>({
   title: "Screener",
   category: "futures",
   icon: ScanSearch,
-  description: "Every perp and dated future across venues: price, 24h change, volume, OI, funding and basis, with filters.",
+  description: "Filter every perp and dated future",
   component: lazy(() => import("./ScreenerPanel")),
   defaultParams: { channel: "terra", kind: "perp", assetClass: "all" },
   keywords: ["scanner", "table", "all markets", "perps", "volume", "open interest", "funding"],
