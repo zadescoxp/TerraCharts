@@ -11,7 +11,7 @@ registerPanel<MarketWatchParams>({
   title: "Market Watch",
   category: "market",
   icon: ListChecks,
-  description: "Watchlist and top movers across venues with live prices and sparklines. Click a row to load it in linked panels.",
+  description: "Your watchlist and top movers",
   component: lazy(() => import("./MarketWatchPanel")),
   defaultParams: { channel: "terra", tab: "watchlist" },
   keywords: ["watchlist", "favourites", "favorites", "tickers", "quotes", "prices"],
