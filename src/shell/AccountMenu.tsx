@@ -138,7 +138,7 @@ function SyncOfferToast() {
   const offer = useSyncOffer((s) => s.offer);
   if (!offer) return null;
   return (
-    <div className="fixed bottom-10 right-4 z-[95] w-[340px] rounded-xl border border-line-strong bg-overlay p-4 shadow-2xl">
+    <div className="fixed bottom-10 right-4 z-[95] w-[340px] phone:bottom-20 phone:left-4 phone:w-auto rounded-xl border border-line-strong bg-overlay p-4 shadow-2xl">
       <div className="flex items-center gap-2 text-[13px] font-medium">
         <RefreshCw size={14} className="text-terra" />
         Synced layout available
@@ -200,7 +200,7 @@ export function AccountMenu() {
       <>
         <button
           onClick={() => openPrompt("manual")}
-          className="h-8 rounded-lg btn-primary px-3.5 text-[13px] font-semibold text-white"
+          className="h-8 shrink-0 whitespace-nowrap rounded-lg btn-primary px-3.5 text-[13px] font-semibold text-white phone:h-10"
         >
           Sign in
         </button>
@@ -220,7 +220,7 @@ export function AccountMenu() {
         aria-expanded={open}
       >
         <Avatar />
-        <span className="max-w-32 truncate">{name}</span>
+        <span className="max-w-32 truncate phone:hidden">{name}</span>
       </button>
       {open && (
         <div
