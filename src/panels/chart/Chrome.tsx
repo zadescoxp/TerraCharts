@@ -198,7 +198,7 @@ export function ChartSettingsDialog({
     >
       <div className="space-y-5 p-4">
         <section className="space-y-2.5">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-faint">Candles</div>
+          <div className="text-[11px] font-medium text-faint">Candles</div>
           {(["upColor", "downColor"] as const).map((k) => (
             <div key={k} className={row}>
               {k === "upColor" ? "Up colour" : "Down colour"}
@@ -228,7 +228,7 @@ export function ChartSettingsDialog({
           </div>
         </section>
         <section className="space-y-2.5">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-faint">Canvas</div>
+          <div className="text-[11px] font-medium text-faint">Canvas</div>
           <div className={row}>Grid lines {toggle("grid")}</div>
           <div className={row}>Last price line {toggle("lastPriceLine")}</div>
           <div className={row}>High / low marks {toggle("highLowMarks")}</div>
