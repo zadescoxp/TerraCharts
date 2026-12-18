@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { BackfillResponse, OptionQuote } from "@/core/types";
-import type { OptionChainResponse, OptionVenue, UnderlyingInfo } from "../types";
+import type { FlowVenue, OptionChainResponse, OptionTradesResponse, OptionVenue, UnderlyingInfo } from "../types";
 
 /* ------------------------------------------------------------------ */
 /* Shared, ref-counted pollers: every panel on the same base shares one */
@@ -120,6 +120,10 @@ export async function fetchHistory<T>(params: Record<string, string | number | u
   if (!r.ok) throw new Error(j?.error ?? `HTTP ${r.status}`);
   return j as BackfillResponse<T>;
 }
+
+/** Option prints from one venue in [since, end]. */
+export const fetchTrades = (venue: FlowVenue, p: { base: string; end: number; since: number; limit: number; minPremium: number }) =>
+  fetchHistory({ kind: "trades", venue, ...p }) as Promise<OptionTradesResponse>;
 
 /** Current time, refreshed every `ms` (keeps render pure). */
 export function useNow(ms = 1000) {
