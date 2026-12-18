@@ -24,7 +24,7 @@ declare global {
   var __terraInstrumentsPending: Promise<Instrument[]> | undefined;
 }
 
-async function venueList(v: Venue, c: VenueConnector): Promise<Instrument[]> {
+export async function venueList(v: Venue, c: VenueConnector = CONNECTORS[v]!): Promise<Instrument[]> {
   // Connectors return raw lists; classification, names, logos and labels are applied here
   // (idempotent, so the new venues that already enrich are unaffected).
   return cached(`instruments:v${CATALOG_VERSION}:${v}`, TTL, async () => {
