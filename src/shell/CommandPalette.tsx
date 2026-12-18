@@ -8,6 +8,7 @@ import { searchInstruments } from "@/data/instruments";
 import type { Instrument } from "@/core/types";
 import { AssetLogo, VenueLogo } from "@/data/logos";
 import { usePalette } from "./palette";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 export function CommandPalette() {
   const open = usePalette((s) => s.open);
@@ -55,7 +56,7 @@ function PaletteContent() {
         />
         <Command.List className="max-h-[420px] overflow-y-auto py-2">
           <Command.Empty className="px-4 py-6 text-center text-sm text-faint">
-            {all.length ? "No results" : "Loading instruments…"}
+            {all.length ? "No results" : <LogoLoader size={36} label="Loading markets" />}
           </Command.Empty>
 
           {hits.length > 0 && (
