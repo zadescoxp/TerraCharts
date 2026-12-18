@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BellIcon, BellPlus, ChevronDown, Pause, Play, Settings2, Trash2, X } from "lucide-react";
 import { registerCommand } from "@/core/commands";
+import { useGuest } from "@/core/entitlements";
 import { openSettings } from "@/core/settingsDialog";
 import type { Instrument } from "@/core/types";
 import { useWorkspace } from "@/core/workspace";
@@ -23,10 +24,11 @@ const when = (ms: number) =>
 
 /** Runs the alert watcher and shows alerts that went off. Mounted once. */
 export function Alerts() {
-  const unseen = useAlerts().filter(isUnseen).sort((a, b) => b.firedAt! - a.firedAt!);
+  const guest = useGuest();
+  const unseen = useAlerts().filter((a) => !guest && isUnseen(a)).sort((a, b) => b.firedAt! - a.firedAt!);
   const form = useAlertForm((s) => s.instrumentId);
 
-  useEffect(() => startAlerts(), []);
+  useEffect(() => (guest ? undefined : startAlerts()), [guest]);
   useEffect(
     () =>
       registerCommand({
