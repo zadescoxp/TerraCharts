@@ -2,6 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { db } from "@/server/db";
+import { kindeEnabled } from "./kindeConfig";
 
 /**
  * Better Auth on the shared SQLite file (`data/terracharts.db`).
@@ -17,6 +18,8 @@ const DEV_SECRET = "terracharts-dev-secret-do-not-use-in-production-0000";
 function resolveSecret(): string {
   const s = process.env.BETTER_AUTH_SECRET;
   if (s && s.length >= 32) return s;
+  // With Kinde, Better Auth only creates the tables and never signs a session.
+  if (kindeEnabled()) return DEV_SECRET;
   if (process.env.NODE_ENV === "production") {
     throw new Error(
       "BETTER_AUTH_SECRET is missing or shorter than 32 chars. Generate one with `openssl rand -base64 32`.",
