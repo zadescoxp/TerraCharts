@@ -10,7 +10,7 @@ registerPanel<OpenInterestParams>({
   title: "Open Interest",
   category: "futures",
   icon: Layers,
-  description: "Perp open interest aggregated across venues, backfilled from venue history and updated live.",
+  description: "Open positions across exchanges",
   component: lazy(() => import("./OpenInterestPanel")),
   defaultParams: { channel: "terra", res: "1h" },
   keywords: ["oi", "open interest", "positioning", "aggregated", "leverage"],
