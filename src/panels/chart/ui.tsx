@@ -153,7 +153,8 @@ export function Modal({
 }) {
   useEffect(() => {
     if (!open) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // The market search may be open on top and takes Escape first.
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [open, onClose]);
@@ -198,7 +199,7 @@ export function Btn({
       onClick={onClick}
       className={cx(
         "h-8 rounded-lg px-3 text-[12px] font-medium",
-        primary ? "bg-terra text-black hover:brightness-110" : "border border-line-strong text-muted hover:text-text",
+        primary ? "btn-primary" : "border border-line-strong text-muted hover:text-text",
         className,
       )}
     >
