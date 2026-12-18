@@ -477,6 +477,27 @@ async function load(kind: SeriesKind, d: KLineData[], ext: DerivsExtend | undefi
 const barMs = (ext?: DerivsExtend) => RESOLUTION_MS[ext?.res ?? "1h"];
 
 reg<number>({
+  name: "LIQ",
+  shortName: "Liquidations USD",
+  calcParams: [],
+  precision: 2,
+  shouldFormatBigNumber: true,
+  shouldUpdate: recalcOnExtend,
+  figures: [
+    { key: "long", title: "Long: ", type: "bar", baseValue: 0, styles: () => ({ color: DOWN }) },
+    { key: "short", title: "Short: ", type: "bar", baseValue: 0, styles: () => ({ color: UP }) },
+  ],
+  calc: async (d, ind) => {
+    const pts = await load("liquidations", d, ind.extendData as DerivsExtend);
+    const byTime = new Map(pts?.map(p => [p.time, p]));
+    return d.map(bar => {
+      const p = byTime.get(bar.timestamp);
+      return p ? { long: -p.value, short: p.short } : {};
+    });
+  },
+});
+
+reg<number>({
   name: "OI",
   shortName: "Open Interest",
   calcParams: [],
