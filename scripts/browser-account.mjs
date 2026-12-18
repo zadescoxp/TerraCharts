@@ -64,6 +64,25 @@ try {
   assert.deepEqual(a.errors, []);
   console.log("PASS sign-up lifts the limit and saves a strategy");
 
+  // Profile and alerts, which the second device should pick up.
+  const alertsSaved = a.page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/prefs/alerts"));
+  await a.page.keyboard.press("Meta+k");
+  await a.page.keyboard.type("Create alert");
+  await a.page.keyboard.press("Enter");
+  const form = a.page.getByRole("dialog", { name: "New alert" });
+  await form.getByRole("button", { name: "+5%" }).click();
+  await form.getByRole("button", { name: "Create alert" }).click();
+  assert.equal((await alertsSaved).status(), 200);
+  const settingsSaved = a.page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/prefs/settings"));
+  await a.page.locator("header button[aria-haspopup=menu]").click();
+  await a.page.getByRole("menuitem", { name: "Profile" }).click();
+  const settings = (page) => page.getByRole("dialog", { name: "Settings" });
+  await settings(a.page).getByText(email).waitFor();
+  await settings(a.page).getByLabel("Display name").fill("Ada L");
+  await settings(a.page).getByLabel("Display name").press("Enter");
+  assert.equal((await settingsSaved).status(), 200);
+  assert.deepEqual(a.errors, []);
+
   const b = await open(); // a second device
   await authenticate(b.page, b.dialog, false);
   const keep = b.page.getByRole("button", { name: "Keep this one" });
@@ -86,6 +105,25 @@ try {
   const left = await b.page.evaluate(() => fetch("/api/user/prefs?prefix=options.strategy:").then((r) => r.json()));
   assert.deepEqual(left.prefs, {});
   console.log("PASS strategy opens and deletes on a second device");
+
+  await b.page.getByRole("button", { name: "Alerts", exact: true }).click();
+  await b.page.getByText(/^Price rises to /).waitFor();
+  await b.page.keyboard.press("Escape");
+  await b.page.getByRole("button", { name: "Ada L" }).click();
+  await b.page.getByRole("menuitem", { name: "Profile" }).click();
+  await settings(b.page).getByText(/1 alert$/).waitFor();
+  assert.equal((await fetch(`${url}/api/user/data`)).status, 401);
+  const mine = await b.page.evaluate(() => fetch("/api/user/data").then((r) => r.json()));
+  assert.equal(mine.profile.email, email);
+  assert.equal(mine.preferences.alerts.length, 1);
+  await settings(b.page).getByRole("button", { name: "Delete…" }).click();
+  await Promise.all([b.page.waitForEvent("load"), settings(b.page).getByRole("button", { name: "Delete for good" }).click()]);
+  await b.page.locator("header button[aria-haspopup=menu]").waitFor();
+  const after = await b.page.evaluate(() => fetch("/api/user/data").then((r) => r.json()));
+  assert.equal(after.preferences.alerts, undefined);
+  assert.equal(after.preferences.settings, undefined);
+  assert.deepEqual(b.errors, []);
+  console.log("PASS profile, alerts and settings sync, download and delete");
 } finally {
   await browser.close();
 }
