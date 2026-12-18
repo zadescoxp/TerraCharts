@@ -8,6 +8,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 let current;
 async function openFlow(setup) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  await context.addInitScript(() => localStorage.setItem("terra.dev.gates", "off"));
   const page = await context.newPage();
   current = page;
   const errors = [];
