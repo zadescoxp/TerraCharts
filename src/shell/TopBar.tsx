@@ -8,6 +8,7 @@ import { gate, useEntitlements } from "@/core/entitlements";
 import { usePalette } from "./palette";
 import { GRID_PRESETS, applyGridPreset, applyDefaultLayout } from "./layouts";
 import { Logo } from "./Logo";
+import { AccountMenu } from "./AccountMenu";
 
 const CATEGORY_LABEL: Record<PanelCategory, string> = {
   charts: "Charts",
@@ -67,7 +68,7 @@ function Item({ onClick, children, locked }: { onClick: () => void; children: Re
 
 export function TopBar() {
   const show = usePalette((s) => s.show);
-  const { signedIn, user, openPrompt } = useEntitlements();
+  const signedIn = useEntitlements((s) => s.signedIn);
   const panels = listPanels();
   const cats = [...new Set(panels.map((p) => p.category))];
 
@@ -142,21 +143,7 @@ export function TopBar() {
         </kbd>
       </button>
 
-      {signedIn ? (
-        <div className="flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] text-muted">
-          <div className="flex size-6 items-center justify-center rounded-full bg-terra-soft text-[11px] font-semibold text-terra">
-            {user?.name?.[0]?.toUpperCase() ?? "U"}
-          </div>
-          {user?.name}
-        </div>
-      ) : (
-        <button
-          onClick={() => openPrompt("manual")}
-          className="h-8 rounded-lg bg-terra px-3.5 text-[13px] font-semibold text-black hover:brightness-110"
-        >
-          Sign in
-        </button>
-      )}
+      <AccountMenu />
     </header>
   );
 }

@@ -1,0 +1,215 @@
+"use client";
+
+import { create } from "zustand";
+import type { DockviewApi } from "dockview-react";
+import { useWorkspace, type LinkChannel } from "@/core/workspace";
+import { prefsApi, type WorkspaceLinks } from "./client";
+
+/**
+ * Server sync of the *current* layout for signed-in users, stored in the
+ * per-user prefs under `CURRENT_KEY`.
+ *
+ * - Page load with a session ("restore"): if another device wrote last, the
+ *   server layout replaces the local one silently.
+ * - Signing in during the visit ("interactive"): the visitor may have just
+ *   built a layout, so we never overwrite it silently — we offer the synced one
+ *   (`useSyncOffer`) and pause autosave until they choose.
+ * - Afterwards, layout and link-channel changes autosave (debounced).
+ */
+
+export const CURRENT_KEY = "workspace.current";
+const LAST_PUSH_KEY = "terra.sync.lastPush"; // `${userId}:${updatedAt}` of this device's last write
+const DEBOUNCE_MS = 1500;
+
+export interface Snapshot {
+  layout: unknown;
+  links: WorkspaceLinks;
+}
+
+// ---- snapshot / apply ------------------------------------------------------
+
+export function takeSnapshot(api: DockviewApi): Snapshot {
+  const s = useWorkspace.getState();
+  return {
+    layout: api.toJSON(),
+    links: { channels: { ...s.channels }, optionsUnderlying: { ...s.optionsUnderlying } },
+  };
+}
+
+let applying = false;
+
+export function applySnapshot(api: DockviewApi, snap: Snapshot) {
+  applying = true;
+  try {
+    const { channels, optionsUnderlying } = snap.links ?? {};
+    useWorkspace.setState((s) => ({
+      channels: { ...s.channels, ...(channels as Record<LinkChannel, string> | undefined) },
+      optionsUnderlying: {
+        ...s.optionsUnderlying,
+        ...(optionsUnderlying as Record<LinkChannel, string> | undefined),
+      },
+    }));
+    api.fromJSON(snap.layout as Parameters<DockviewApi["fromJSON"]>[0]);
+  } finally {
+    applying = false;
+  }
+}
+
+function whenApi(): Promise<DockviewApi> {
+  const api = useWorkspace.getState().api;
+  if (api) return Promise.resolve(api);
+  return new Promise((resolve) => {
+    const off = useWorkspace.subscribe((s) => {
+      if (s.api) {
+        off();
+        resolve(s.api);
+      }
+    });
+  });
+}
+
+// ---- offer UI state ----------------------------------------------------------
+
+interface SyncOfferState {
+  offer: { updatedAt: number; snap: Snapshot } | null;
+  status: "idle" | "saving" | "saved" | "error";
+}
+export const useSyncOffer = create<SyncOfferState>(() => ({ offer: null, status: "idle" }));
+
+// ---- engine ------------------------------------------------------------------
+
+let userId: string | null = null;
+let paused = true;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let lastPushed = "";
+let wired = false;
+
+function recordPush(uid: string, updatedAt: number) {
+  try {
+    localStorage.setItem(LAST_PUSH_KEY, `${uid}:${updatedAt}`);
+  } catch {}
+}
+
+async function push(keepalive = false) {
+  clearTimeout(timer);
+  timer = undefined;
+  const api = useWorkspace.getState().api;
+  const uid = userId;
+  if (!api || !uid || paused) return;
+  const snap = takeSnapshot(api);
+  const body = JSON.stringify(snap);
+  if (body === lastPushed) return;
+  useSyncOffer.setState({ status: "saving" });
+  try {
+    const r = await prefsApi.put(CURRENT_KEY, snap, keepalive ? { keepalive: true } : undefined);
+    lastPushed = body;
+    if (uid === userId) recordPush(uid, r.updatedAt);
+    useSyncOffer.setState({ status: "saved" });
+  } catch {
+    useSyncOffer.setState({ status: "error" });
+  }
+}
+
+function schedule() {
+  if (!userId || paused || applying) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => void push(), DEBOUNCE_MS);
+}
+
+/** Attach listeners once: dockview layout changes + link-channel changes. */
+function wire() {
+  if (wired) return;
+  wired = true;
+  let attached: DockviewApi | null = null;
+  const attach = (api: DockviewApi | null) => {
+    if (!api || api === attached) return;
+    attached = api;
+    api.onDidLayoutChange(schedule);
+  };
+  attach(useWorkspace.getState().api);
+  useWorkspace.subscribe((s, prev) => {
+    attach(s.api);
+    if (s.channels !== prev.channels || s.optionsUnderlying !== prev.optionsUnderlying) schedule();
+  });
+  window.addEventListener("pagehide", () => {
+    if (timer) void push(true);
+  });
+}
+
+/**
+ * Called by the session sync whenever the session user changes.
+ * `interactive` = the user signed in during this visit.
+ */
+export async function onSessionUser(uid: string | null, interactive: boolean) {
+  if (uid === userId) return;
+  wire();
+  clearTimeout(timer);
+  userId = uid;
+  paused = true;
+  lastPushed = "";
+  useSyncOffer.setState({ offer: null, status: "idle" });
+  if (!uid) return;
+
+  const api = await whenApi();
+  let remote: Awaited<ReturnType<typeof prefsApi.get<Snapshot>>>;
+  try {
+    remote = await prefsApi.get<Snapshot>(CURRENT_KEY);
+  } catch {
+    remote = null;
+  }
+  if (uid !== userId) return; // signed out / switched meanwhile
+
+  const local = takeSnapshot(api);
+  if (!remote || !remote.value?.layout) {
+    paused = false;
+    void push();
+    return;
+  }
+  if (JSON.stringify(remote.value) === JSON.stringify(local)) {
+    lastPushed = JSON.stringify(local);
+    recordPush(uid, remote.updatedAt);
+    paused = false;
+    return;
+  }
+  let lastMine = "";
+  try {
+    lastMine = localStorage.getItem(LAST_PUSH_KEY) ?? "";
+  } catch {}
+  const thisDeviceWroteLast = lastMine === `${uid}:${remote.updatedAt}`;
+
+  if (!interactive) {
+    if (!thisDeviceWroteLast) {
+      applySnapshot(api, remote.value);
+      lastPushed = JSON.stringify(takeSnapshot(api));
+      recordPush(uid, remote.updatedAt);
+    }
+    paused = false;
+    if (thisDeviceWroteLast) void push();
+    return;
+  }
+  // Interactive sign-in: ask before replacing what is on screen.
+  useSyncOffer.setState({ offer: { updatedAt: remote.updatedAt, snap: remote.value } });
+}
+
+/** Resolve the interactive offer. */
+export async function resolveOffer(load: boolean) {
+  const { offer } = useSyncOffer.getState();
+  useSyncOffer.setState({ offer: null });
+  const api = useWorkspace.getState().api;
+  if (!offer || !api || !userId) return;
+  if (load) {
+    applySnapshot(api, offer.snap);
+    lastPushed = JSON.stringify(takeSnapshot(api));
+    recordPush(userId, offer.updatedAt);
+    paused = false;
+  } else {
+    paused = false;
+    await push();
+  }
+}
+
+/** Push now (e.g. after opening a saved workspace). */
+export function syncNow() {
+  if (!userId || paused) return;
+  void push();
+}
