@@ -59,8 +59,12 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
   if (row && Date.now() - row.updated < ttlMs) return JSON.parse(row.value) as T;
   try {
     const value = await load();
-    db().prepare("INSERT OR REPLACE INTO kv (key, value, updated) VALUES (?, ?, ?)")
-      .run(key, JSON.stringify(value), Date.now());
+    try {
+      db().prepare("INSERT OR REPLACE INTO kv (key, value, updated) VALUES (?, ?, ?)")
+        .run(key, JSON.stringify(value), Date.now());
+    } catch (e) {
+      console.error("[cache] write:", (e as Error).message); // still return what we loaded
+    }
     return value;
   } catch (e) {
     if (row) return JSON.parse(row.value) as T; // stale beats nothing
