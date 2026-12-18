@@ -39,3 +39,7 @@ exchanges accept (settings can be kept in `deploy/.env`): Binance and Bybit refu
 
 See [ARCHITECTURE.md](ARCHITECTURE.md). Market data via [Siebly](https://siebly.io)'s
 exchange SDKs and Deribit's public API.
+
+## License
+
+[Apache 2.0](LICENSE). Exchange and token logos belong to their owners.
