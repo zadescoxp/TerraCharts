@@ -126,7 +126,7 @@ async function phone(name, width, height) {
     await fits("more");
     await shot("more");
     await page.getByRole("dialog", { name: "Windows" }).getByRole("button", { name: "Funding", exact: false }).first().tap();
-    await page.getByText("This window needs a free account.").or(page.getByRole("dialog")).first().waitFor();
+    await page.getByText("This window needs an account.").or(page.getByRole("dialog")).first().waitFor();
 
     // Phones never touch the layout of a wider screen.
     await page.waitForFunction(() => localStorage.getItem("terra.layout.phone.v1"));
