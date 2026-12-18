@@ -5,7 +5,7 @@ import { init, dispose, type Chart, type Indicator, type KLineData, type PeriodT
 import { Camera, Layers, Settings2, Sigma, X } from "lucide-react";
 import type { PanelProps } from "@/core/panels";
 import { useWorkspace, type LinkChannel } from "@/core/workspace";
-import { ANON_LIMITS, gate } from "@/core/entitlements";
+import { ANON_LIMITS, gate, useEntitlements } from "@/core/entitlements";
 import type { BackfillResponse, Candle, Resolution } from "@/core/types";
 import { useInstrument, loadInstruments } from "@/data/instruments";
 import { subscribeKlines } from "@/data/live/klines";
@@ -224,6 +224,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
       clearInterval(heads);
       ro.disconnect();
       chart.unsubscribeAction("onIndicatorTooltipFeatureClick", onFeature);
+      manager.unload();
       dispose(node);
       chartRef.current = null;
       dmRef.current = null;
@@ -287,12 +288,18 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
       volumePrecision: 3,
     });
     chart.setPeriod(PERIOD[res]);
-    dmRef.current?.load(inst.id);
     return () => {
       gen++;
       unsub?.();
     };
   }, [inst, res, isHA, setTitle, dm]);
+
+  const userId = useEntitlements((s) => s.user?.id);
+  useEffect(() => {
+    if (!dm || !inst?.id) return;
+    void dm.load(inst.id);
+    return () => dm.unload();
+  }, [dm, inst?.id, userId]);
 
   // ---------- styles / timezone / scale ----------
   useEffect(() => {
@@ -318,6 +325,9 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
       const def = INDICATOR_BY_NAME[ind.name];
       const paneId = ind.pane === "main" ? "candle_pane" : `pane_${ind.uid}`;
       const ext: DerivsExtend | undefined = def?.derivs ? { instrumentId: inst.id, res, v: 0 } : undefined;
+      const label = ind.name === "OI"
+        ? { shortName: `Open Interest (${inst.venue === "bybit" || inst.venue === "okx" ? inst.base : "USD"})` }
+        : {};
       const styles = ind.colors?.length ? { lines: ind.colors.map((color) => ({ color })) } : undefined;
       wanted.set(ind.uid, () => {
         const cur = existing.get(ind.uid);
@@ -328,6 +338,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
           chart.overrideIndicator({
             id: ind.uid,
             name: ind.name,
+            ...label,
             ...(ind.params ? { calcParams: ind.params } : {}),
             visible: !ind.hidden,
             ...(styles ? { styles: styles as never } : {}),
@@ -339,6 +350,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
           {
             id: ind.uid,
             name: ind.name,
+            ...label,
             paneId,
             ...(ind.params ? { calcParams: ind.params } : {}),
             visible: !ind.hidden,
