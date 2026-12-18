@@ -7,7 +7,8 @@ import { deribitGet } from "@/server/venues/deribit";
 import type { MetricKey } from "@/options/analytics";
 import type { OptionTrade } from "@/options/types";
 import { getJson } from "./common";
-import { bybitHistoricalVol } from "./bybit";
+import { bybitTradeHistory } from "./bybitTrades";
+import { bybitHistoricalVol, bybitOptionTrades } from "./bybit";
 import { deribitCurrency, normaliseDeribitTrade, type DeribitTrade } from "@/options/deribit";
 
 /* ------------------------------------------------------------------ */
@@ -140,6 +141,9 @@ const BINANCE_RES: Partial<Record<Resolution, string>> = {
 export async function optionOhlc(instrumentId: string, res: Resolution, end: number, limit: number) {
   const [venue, , symbol] = instrumentId.split(":");
   const step = RESOLUTION_MS[res];
+  if (venue === "bybit") {
+    return bybitTradeHistory(db(), symbol, res, end, limit, () => bybitOptionTrades(symbol));
+  }
   if (venue === "okx") {
     return readThroughCandles(instrumentId, res, end, limit, 100,
       (cursor, n) => okxCandles(symbol, res, cursor, n), "okx");
@@ -173,7 +177,7 @@ export async function optionOhlc(instrumentId: string, res: Resolution, end: num
       }));
     }, "binance");
   }
-  throw new Error("per-option OHLC is available for Deribit, OKX and Binance contracts");
+  throw new Error("unsupported option venue");
 }
 
 /* ------------------------------------------------------------------ */
