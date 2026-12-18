@@ -195,7 +195,7 @@ export function ExpiryTabs({
   allowAll?: boolean;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line px-1.5 py-1 [scrollbar-width:thin]">
+    <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line px-1.5 py-1">
       {allowAll && (
         <button
           onClick={() => onChange(null)}
