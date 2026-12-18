@@ -12,6 +12,14 @@ export interface VenueConnector {
   /** Optional history for derivatives series. */
   fetchOpenInterest?(inst: Instrument, res: Resolution, endTime: number, limit: number): Promise<SeriesPoint[]>;
   fetchFunding?(inst: Instrument, endTime: number, limit: number): Promise<SeriesPoint[]>;
+  /** Charting history (optional): global long/short account ratio, points with time < endTime. */
+  fetchLongShortRatio?(inst: Instrument, res: Resolution, endTime: number, limit: number): Promise<SeriesPoint[]>;
+  /** Charting history (optional): index price closes per bar. */
+  fetchIndexPrice?(inst: Instrument, res: Resolution, endTime: number, limit: number): Promise<SeriesPoint[]>;
+  /** Charting history (optional): premium index closes per bar (decimal, 0.0001 = 0.01%). */
+  fetchPremiumIndex?(inst: Instrument, res: Resolution, endTime: number, limit: number): Promise<SeriesPoint[]>;
+  /** Charting history (optional): taker buy base volume per bar (for CVD). */
+  fetchTakerBuyVolume?(inst: Instrument, res: Resolution, endTime: number, limit: number): Promise<SeriesPoint[]>;
   /** Max bars per request the venue allows. */
   maxKlines: number;
 }

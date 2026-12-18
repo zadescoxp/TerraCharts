@@ -1,6 +1,6 @@
 import "server-only";
 import { RestClient } from "okx-api";
-import type { Candle, Instrument, Resolution } from "@/core/types";
+import type { Candle, Instrument, Resolution, SeriesPoint } from "@/core/types";
 import { assetClassOf, decimals, type VenueConnector } from "./types";
 
 // Market data via Siebly's `okx-api` SDK (public endpoints, no keys).
@@ -66,4 +66,51 @@ export const okx: VenueConnector = {
       )
       .reverse();
   },
+
+  // ---- charting history (added by the charting workstream) ----
+
+  async fetchOpenInterest(inst, res, endTime, limit) {
+    const rows = (await client.getOpenInterestHistory({
+      instId: inst.venueSymbol,
+      period: OKX_STAT_PERIOD[res] ?? "1H",
+      end: String(endTime - 1),
+      limit: String(Math.min(limit, 100)),
+    })) as any[];
+    // [ts, oi (contracts), oiCcy (base), oiUsd]
+    return rows.map((r): SeriesPoint => ({ time: Number(r[0]), value: Number(r[2]) })).reverse();
+  },
+
+  async fetchFunding(inst, endTime, limit) {
+    if (inst.kind !== "perp") return [];
+    const rows = (await client.getFundingRateHistory({
+      instId: inst.venueSymbol,
+      after: String(endTime),
+      limit: String(Math.min(limit, 100)),
+    } as any)) as any[];
+    return rows.map((r): SeriesPoint => ({ time: Number(r.fundingTime), value: Number(r.realizedRate ?? r.fundingRate) })).reverse();
+  },
+
+  async fetchLongShortRatio(inst, res, endTime, limit) {
+    const rows = (await client.getLongShortContractRatio({
+      instId: inst.venueSymbol,
+      period: OKX_STAT_PERIOD[res] ?? "1H",
+      end: String(endTime - 1),
+      limit: String(Math.min(limit, 100)),
+    } as any)) as any[];
+    return rows.map((r): SeriesPoint => ({ time: Number(r[0]), value: Number(r[1]) })).reverse();
+  },
+
+  async fetchIndexPrice(inst, res, endTime, limit) {
+    const rows = (await client.getHistoricIndexCandles({
+      instId: `${inst.base}-${inst.linear ? inst.quote : "USD"}`,
+      bar: BAR[res],
+      after: String(endTime),
+      limit: String(Math.min(limit, 100)),
+    } as any)) as any[];
+    return rows.map((k): SeriesPoint => ({ time: Number(k[0]), value: Number(k[4]) })).reverse();
+  },
+};
+
+const OKX_STAT_PERIOD: Partial<Record<Resolution, string>> = {
+  "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1H", "2h": "2H", "4h": "4H", "6h": "6H", "12h": "12H", "1d": "1D", "1w": "1W",
 };
