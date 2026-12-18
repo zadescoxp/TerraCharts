@@ -9,6 +9,7 @@ const KLINES = /\/api\/backfill\/klines/;
 
 async function open(prepare) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  await context.addInitScript(() => localStorage.setItem("terra.dev.gates", "off"));
   const page = await context.newPage();
   await page.addInitScript(() => document.addEventListener("terra:chart-ready", (e) => (window.__chart = e.detail)));
   await prepare(page);
