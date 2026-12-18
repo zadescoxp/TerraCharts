@@ -27,6 +27,7 @@ import { IndicatorDialog } from "./IndicatorDialog";
 import { IndicatorSettings, type LineInfo } from "./IndicatorSettings";
 import { ChartSettingsDialog, ChartTypeMenu, ResolutionPicker } from "./Chrome";
 import { Divider, IconBtn, cx } from "./ui";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 export type { ChartParams } from "./types";
 
@@ -114,6 +115,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
   const chartRef = useRef<Chart | null>(null);
   const [dm, setDm] = useState<DrawingManager | null>(null);
   const [status, setStatus] = useState("");
+  const [filling, setFilling] = useState(true); // no candles yet
   const [indOpen, setIndOpen] = useState(false);
   const [editUid, setEditUid] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -260,13 +262,15 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
         const my = type === "init" ? ++gen : gen;
         try {
           if (type === "init") {
-            setStatus("Backfilling…");
+            setFilling(true);
+            setStatus("");
             const b = await fetchBars(inst.id, r);
             if (my !== gen) return;
             const bars = chartPage(b, isHA);
             // KLineChart v10: "forward" = older bars (left edge), "backward" = newer.
             callback(bars, { forward: b.hasMore, backward: false });
             failures = 0;
+            setFilling(false);
             setStatus("");
           } else if (type === "forward" && timestamp) {
             setStatus("Loading history…");
@@ -644,6 +648,11 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
         )}
         <div className="relative min-w-0 flex-1">
           <div ref={el} className="absolute inset-0" />
+          {filling && (
+            <div className="pointer-events-none absolute inset-0">
+              <LogoLoader size={56} label="Loading candles" />
+            </div>
+          )}
           {dm && <DrawingStyleBar dm={dm} />}
         </div>
       </div>
