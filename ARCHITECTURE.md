@@ -84,6 +84,16 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
   and failed history requests retry. `PanelBoundary` confines a crash to one
   window. `/api/health` reports the database and each venue's price feed, and
   the status bar shows any feed that is down, delayed or silent.
+- **Settings** (`src/core/settings.ts`): app-wide preferences. A chart's own
+  `params.settings` holds only what that chart overrides. `synced()` in
+  `src/core/synced.ts` keeps a value on the device and, when signed in, in prefs.
+  Open the dialog with `openSettings(section)`.
+- **Alerts** (`src/alerts/`): rules in `logic.ts`, live watching in `engine.ts`.
+  They are checked in the browser while the app is open, by one tab at a time.
+  Price levels reached while it was closed are found in candles on return.
+- **Logos**: `scripts/fetch-logos.mjs` fills `public/logos/assets` and
+  `catalog/logos.json`. Run it when venues list new assets, then raise
+  `CATALOG_VERSION`. `AssetLogo` shows a letter badge when there is none.
 - **Design**: use tokens from `app/globals.css` (`bg-surface`, `border-line`,
   `text-muted`, `text-up`, `text-down`, `text-terra` ...). Numbers use `.num`
   (tabular). No new fonts. Labels are
