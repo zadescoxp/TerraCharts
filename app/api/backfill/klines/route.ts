@@ -9,11 +9,15 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const instrument = q.get("instrument");
   const res = (q.get("res") ?? "1h") as Resolution;
-  if (!instrument || !(res in RESOLUTION_MS)) {
+  if (!instrument || !Object.hasOwn(RESOLUTION_MS, res)) {
     return NextResponse.json({ error: "instrument and a valid res are required" }, { status: 400 });
   }
   const end = Number(q.get("end") ?? Date.now() + RESOLUTION_MS[res]);
-  const limit = Math.min(5000, Math.max(10, Number(q.get("limit") ?? 500)));
+  const requested = Number(q.get("limit") ?? 500);
+  if (!Number.isSafeInteger(end) || end <= 0 || !Number.isSafeInteger(requested) || requested <= 0) {
+    return NextResponse.json({ error: "invalid history window or limit" }, { status: 400 });
+  }
+  const limit = Math.min(5000, requested);
   try {
     const body = await backfillKlines(instrument, res, end, limit);
     return NextResponse.json(body, {
