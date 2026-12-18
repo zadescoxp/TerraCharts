@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import type { DockviewApi } from "dockview-react";
 import type { Instrument } from "./types";
-import { ANON_LIMITS, GATES_ENABLED, gate, useEntitlements } from "./entitlements";
+import { ANON_LIMITS, GUEST_PANELS, gate } from "./entitlements";
 import { getPanel } from "./panels";
 
 /**
@@ -56,7 +56,7 @@ export const useWorkspace = create<WorkspaceState>((set) => ({
 let panelSeq = 0;
 
 /**
- * Open a panel by registry id. Enforces the anonymous window limit.
+ * Open a panel by registry id. Enforces what guests may open.
  * `position` follows dockview's addPanel position option.
  */
 export function openPanel(
@@ -67,9 +67,8 @@ export function openPanel(
   const { api } = useWorkspace.getState();
   const def = getPanel(panelType);
   if (!api || !def) return;
-  if (GATES_ENABLED && !useEntitlements.getState().signedIn && api.panels.length >= ANON_LIMITS.panels) {
-    if (!gate("multi-panel")) return;
-  }
+  if (!GUEST_PANELS.includes(panelType) && !gate("pro-panel")) return;
+  if (api.panels.length >= ANON_LIMITS.panels && !gate("multi-panel")) return;
   const id = `${panelType}-${Date.now().toString(36)}-${panelSeq++}`;
   api.addPanel({
     id,
