@@ -9,7 +9,7 @@ registerPanel<ChainParams>({
   title: "Option Chain",
   category: "options",
   icon: Table2,
-  description: "Calls | strike | puts across Deribit, Bybit, OKX and Binance with IV, greeks, OI and best bid/ask.",
+  description: "Calls and puts by strike, with Greeks",
   component: lazy(() => import("./OptionChainPanel")),
   defaultParams: { channel: "terra", range: 15, view: "greeks" },
   keywords: ["options", "chain", "calls", "puts", "greeks", "iv", "strikes", "deribit"],
