@@ -163,7 +163,7 @@ function SyncOfferToast() {
         </button>
         <button
           onClick={() => void resolveOffer(true)}
-          className="h-7 rounded-md bg-terra px-2.5 text-[12px] font-semibold text-black hover:brightness-110"
+          className="h-7 rounded-md bg-accent-gradient px-2.5 text-[12px] font-semibold text-white"
         >
           Load synced layout
         </button>
@@ -206,7 +206,7 @@ export function AccountMenu() {
       <>
         <button
           onClick={() => openPrompt("manual")}
-          className="h-8 rounded-lg bg-terra px-3.5 text-[13px] font-semibold text-black hover:brightness-110"
+          className="h-8 rounded-lg bg-accent-gradient px-3.5 text-[13px] font-semibold text-white"
         >
           Sign in
         </button>

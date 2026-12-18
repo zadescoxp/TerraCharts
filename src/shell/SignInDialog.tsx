@@ -257,7 +257,7 @@ function SignInBody({ prompt }: { prompt: NonNullable<ReturnType<typeof useEntit
           <button
             type="submit"
             disabled={!!busy}
-            className="mt-1 flex h-9 items-center justify-center gap-2 rounded-lg bg-terra text-[13px] font-semibold text-black hover:brightness-110 disabled:opacity-60"
+            className="mt-1 flex h-9 items-center justify-center gap-2 rounded-lg bg-accent-gradient text-[13px] font-semibold text-white disabled:opacity-60"
           >
             {busy === "email" && <Loader2 size={14} className="animate-spin" />}
             {tab === "signin" ? "Sign in" : "Create account"}
