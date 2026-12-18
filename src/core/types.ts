@@ -3,14 +3,8 @@
  * these types. Change them only with care: several workstreams depend on them.
  */
 
-export type Venue =
-  | "binance"
-  | "bybit"
-  | "okx"
-  | "deribit"
-  | "hyperliquid"
-  | "bitget"
-  | "gate";
+export const VENUES = ["binance", "bybit", "okx", "deribit", "hyperliquid", "bitget", "gate"] as const;
+export type Venue = (typeof VENUES)[number];
 
 /** What kind of contract an instrument is. Spot is used only as a reference (basis, index). */
 export type ContractKind = "perp" | "future" | "option" | "spot";
