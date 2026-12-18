@@ -97,7 +97,7 @@ export function IndicatorDialog({
           {atLimit && (
             <div className="flex items-center gap-2 border-b border-line bg-terra-soft/50 px-3 py-2 text-[12px] text-muted">
               <Lock size={12} className="text-terra" />
-              Without an account a chart holds {ANON_LIMITS.indicatorsPerChart} indicator (volume is free). Sign in to stack more.
+              Without an account a chart holds {ANON_LIMITS.indicatorsPerChart} indicator (volume does not count). Sign in to stack more.
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
@@ -114,7 +114,7 @@ export function IndicatorDialog({
                     {d.title}
                     {d.derivs && <span className="rounded bg-teal/12 px-1.5 py-px text-[10px] font-medium text-teal">backfilled</span>}
                     {d.drawingTool && <span className="rounded bg-white/6 px-1.5 py-px text-[10px] text-muted">drawing tool</span>}
-                    {d.free && <span className="rounded bg-up-soft px-1.5 py-px text-[10px] text-up">free</span>}
+                    {d.free && <span className="rounded bg-up-soft px-1.5 py-px text-[10px] text-up">no limit</span>}
                   </span>
                   <span className="mt-0.5 block text-[11px] text-muted">{d.description}</span>
                 </span>
