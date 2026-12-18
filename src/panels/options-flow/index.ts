@@ -9,7 +9,7 @@ registerPanel<FlowParams>({
   title: "Options Flow",
   category: "options",
   icon: Waves,
-  description: "Large option prints and blocks, 24h backfill then live from Deribit and Bybit.",
+  description: "Large option trades as they print",
   component: lazy(() => import("./FlowPanel")),
   defaultParams: { channel: "terra", minPremium: 10000 },
   keywords: ["flow","trades","blocks","prints","tape","whales"],
