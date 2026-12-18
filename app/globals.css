@@ -21,8 +21,13 @@
   --color-muted: #8b8f98;
   --color-faint: #5a5e67;
 
-  --color-terra: #ff6a3d;
-  --color-terra-soft: rgb(255 106 61 / 0.14);
+  /* Accent: Meta-style blue. Token is still named "terra" (used everywhere);
+     "accent" is an alias for new code. */
+  --color-terra: #1a7cff;
+  --color-terra-soft: rgb(26 124 255 / 0.16);
+  --color-accent: #1a7cff;
+  --color-accent-soft: rgb(26 124 255 / 0.16);
+  --color-accent-2: #7b5cff;
   --color-teal: #2ad4c4;
   --color-violet: #9b7bff;
   --color-amber: #f5b83d;
@@ -48,6 +53,27 @@ body {
   font-feature-settings: "tnum" 1, "ss01" 1;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+}
+
+/* Primary gradient: blue → indigo → violet, like Meta AI. */
+.bg-accent-gradient {
+  background-image: linear-gradient(120deg, #0064e0 0%, #1a7cff 40%, #5b6bff 75%, #8b5cff 100%);
+}
+.bg-accent-gradient:hover {
+  filter: brightness(1.12);
+}
+.text-accent-gradient {
+  background-image: linear-gradient(120deg, #4d9bff 0%, #7b8bff 55%, #a77bff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Faint top glow on the app chrome. */
+.chrome-glow {
+  background:
+    radial-gradient(600px 80px at 18% -40px, rgb(26 124 255 / 0.18), transparent 70%),
+    radial-gradient(500px 70px at 70% -40px, rgb(123 92 255 / 0.12), transparent 70%),
+    var(--color-bg);
 }
 
 .num {
@@ -82,7 +108,7 @@ body {
   --dv-tab-divider-color: transparent;
   --dv-separator-border: transparent;
   --dv-paneview-active-outline-color: var(--color-terra);
-  --dv-drag-over-background-color: rgb(255 106 61 / 0.12);
+  --dv-drag-over-background-color: rgb(26 124 255 / 0.12);
   --dv-drag-over-border-color: var(--color-terra);
   --dv-group-view-background-color: var(--color-surface);
   --dv-floating-box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
@@ -113,6 +139,7 @@ body {
 }
 .dockview-theme-terra .dv-tab.dv-active-tab {
   box-shadow: inset 0 -2px 0 var(--color-terra);
+  background-image: linear-gradient(to top, rgb(26 124 255 / 0.1), transparent 70%);
 }
 
 /* ---------- cmdk ---------- */
