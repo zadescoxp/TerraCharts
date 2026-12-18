@@ -1,47 +1,56 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { INTRO_ALWAYS_KEY } from "./introKey";
 import { useWorkspace } from "@/core/workspace";
 import { FOLDS, FRONTS, RIDGE, TIP, WORD } from "./brand";
 import { MarkPieces } from "./Logo";
 
 /**
  * Opening reveal. It is in the page's first HTML and runs on CSS alone, while
- * the terminal loads underneath. It leaves when it has finished and the terminal
- * is up, repeats its price sweep if loading takes longer, and gives way at once
- * to a click or key. Motion lives in app/globals.css under "opening reveal".
+ * the terminal loads underneath. On someone's first visit it plays to the end
+ * and stays until the markets have loaded. After that it leaves as soon as the
+ * terminal is up, or at once on a click or key. Motion lives in app/globals.css
+ * under "opening reveal".
  */
 
 const WORD_SCALE = 0.4;
-const SEEN = "terra.splash.seen";
+const VISITED = "terra.visited";
+/** Animations pause in some background tabs, and a venue may be slow. Never wait longer. */
+const FIRST_LIMIT_MS = 9_000;
 
 const delay = (ms: number, extra?: Record<string, string>) => ({ animationDelay: `${ms}ms`, ...extra }) as React.CSSProperties;
 
 export function Splash() {
   const root = useRef<HTMLDivElement>(null);
-  const seen = useRef<boolean | null>(null);
+  const full = useRef<boolean | null>(null);
   const ready = useWorkspace((s) => !!s.api);
+  const markets = useWorkspace((s) => Object.keys(s.instruments).length > 0);
+  const [wait, setWait] = useState(true);
   const [played, setPlayed] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    const finish = () => alive && setPlayed(true);
     // Decided once: development mode runs this effect twice.
-    if (seen.current === null) {
-      seen.current = false;
+    if (full.current === null) {
+      full.current = true;
       try {
-        seen.current = sessionStorage.getItem(SEEN) === "1";
-        sessionStorage.setItem(SEEN, "1");
+        full.current = !localStorage.getItem(VISITED) || !!localStorage.getItem(INTRO_ALWAYS_KEY);
+        localStorage.setItem(VISITED, "1");
       } catch {}
     }
-    // Once per tab: a reload goes as soon as the terminal is up.
-    const running = seen.current ? [] : (root.current?.getAnimations({ subtree: true }) ?? []);
+    const first = full.current;
+    const finish = () => alive && setPlayed(true);
+    const running = first ? (root.current?.getAnimations({ subtree: true }) ?? []) : [];
     const finite = running.filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)));
     void Promise.allSettled(finite.map((a) => a.finished)).then(finish);
-    const limit = setTimeout(finish, 3_000); // animations pause in some background tabs
-    const skip = () => setGone(true);
+    const limit = setTimeout(() => {
+      finish();
+      setWait(false);
+    }, first ? FIRST_LIMIT_MS : 0);
+    const skip = () => !full.current && setGone(true);
     window.addEventListener("pointerdown", skip, true);
     window.addEventListener("keydown", skip, true);
     return () => {
@@ -53,14 +62,14 @@ export function Splash() {
   }, []);
 
   useEffect(() => {
-    if (!played || !ready) return;
+    if (!played || !ready || (wait && !markets)) return;
     const start = setTimeout(() => setLeaving(true));
     const end = setTimeout(() => setGone(true), 420);
     return () => {
       clearTimeout(start);
       clearTimeout(end);
     };
-  }, [played, ready]);
+  }, [played, ready, wait, markets]);
 
   if (gone) return null;
   return (
