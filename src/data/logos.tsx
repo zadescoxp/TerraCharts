@@ -6,8 +6,8 @@ import type { Instrument, Venue } from "@/core/types";
 
 /**
  * Asset logo (coin or stock) with a monogram fallback, and venue logos.
- * Logos are bundled under /public/logos (from order-flow-tracker, same author);
- * they are trademarks of their owners, shown only to identify the instrument.
+ * Logos are bundled under /public/logos (scripts/fetch-logos.mjs collects them).
+ * They are trademarks of their owners, shown only to identify the instrument.
  */
 
 function tint(t: string, stock: boolean) {
@@ -29,7 +29,7 @@ export function AssetLogo({ inst, base, size = 18 }: { inst?: Pick<Instrument, "
         height={size}
         loading="lazy"
         onError={() => setBroken(true)}
-        className={`shrink-0 ${inst?.assetClass === "us-stock" ? "rounded-[4px] bg-white" : "rounded-full"}`}
+        className={`shrink-0 ${inst?.assetClass !== "us-stock" ? "rounded-full" : src.startsWith("/logos/stocks/") ? "rounded-[4px] bg-white" : "rounded-[4px]"}`}
         style={{ width: size, height: size }}
       />
     );
