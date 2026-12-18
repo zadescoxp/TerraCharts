@@ -1,4 +1,4 @@
-import type { OptionQuote, Trade, Venue } from "@/core/types";
+import type { BackfillResponse, OptionQuote, Trade, Venue } from "@/core/types";
 
 /** Venues that list options. */
 export const OPTION_VENUES = ["deribit", "bybit", "okx", "binance"] as const satisfies readonly Venue[];
@@ -40,6 +40,18 @@ export interface OptionTrade extends Trade {
   /** Underlying index at the time of the trade. */
   indexPrice: number;
   tradeId: string;
+}
+
+/** Venues whose prints the flow view shows. */
+export const FLOW_VENUES = ["deribit", "bybit"] as const satisfies readonly OptionVenue[];
+export type FlowVenue = (typeof FLOW_VENUES)[number];
+
+/** GET /api/options/history?kind=trades */
+export interface OptionTradesResponse extends BackfillResponse<OptionTrade> {
+  /** Everything from here to the requested end was read; page back with `end = scannedTo`. */
+  scannedTo: number;
+  /** First print we hold, for venues without a historical trades API. */
+  recordedSince?: number | null;
 }
 
 /** History kinds served by GET /api/options/history. */
