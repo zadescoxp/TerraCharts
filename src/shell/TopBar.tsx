@@ -73,7 +73,7 @@ export function TopBar() {
   const cats = [...new Set(panels.map((p) => p.category))];
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg px-3">
+    <header className="chrome-glow flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
       <Logo />
       <div className="mx-2 h-5 w-px bg-line" />
 
