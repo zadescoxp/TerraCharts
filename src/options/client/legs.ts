@@ -1,7 +1,7 @@
 "use client";
 
 import type { LinkChannel } from "@/core/workspace";
-import { openPanel } from "@/core/workspace";
+import { openPanel, useWorkspace } from "@/core/workspace";
 
 /** One leg of a strategy, saved in the strategy panel's params. */
 export interface StrategyLeg {
@@ -20,25 +20,13 @@ export interface StrategyLeg {
   iv: number;
 }
 
-const EVT = "terra:option-leg";
-
-/**
- * Send a leg to the strategy builder on the same link channel. If none is
- * open, opens one with the leg.
- */
+/** Update the docked panel directly so a hidden tab can receive a leg too. */
 export function sendLeg(channel: LinkChannel, leg: StrategyLeg) {
-  const detail = { channel, leg, handled: false };
-  window.dispatchEvent(new CustomEvent(EVT, { detail }));
-  if (!detail.handled) openPanel("options-strategy", { channel, legs: [leg] });
-}
-
-export function onLeg(channel: LinkChannel, fn: (leg: StrategyLeg) => void) {
-  const h = (e: Event) => {
-    const d = (e as CustomEvent<{ channel: LinkChannel; leg: StrategyLeg; handled: boolean }>).detail;
-    if (d.channel !== channel || d.handled) return;
-    d.handled = true;
-    fn(d.leg);
-  };
-  window.addEventListener(EVT, h);
-  return () => window.removeEventListener(EVT, h);
+  const target = useWorkspace.getState().api?.panels.find(
+    (p) => p.params?.panelType === "options-strategy" && (p.params.channel ?? "terra") === channel,
+  );
+  if (!target) return openPanel("options-strategy", { channel, legs: [leg] });
+  const params = target.params ?? {};
+  target.api.updateParameters({ ...params, legs: [...(params.legs ?? []), leg] });
+  target.api.setActive();
 }
