@@ -49,8 +49,10 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
   from `src/panels/common/PanelToolbar.tsx`.
 - **Commands**: `registerCommand({ id, group, title, run })` for ⌘K.
 - **Gating**: call `gate("extra-indicator" | "grid-layout" | ...)` before a gated
-  action. No-login users can see all data and charts, open up to
-  `ANON_LIMITS.panels` windows and add `ANON_LIMITS.indicatorsPerChart` indicator.
+  action. Guests get `GUEST_PANELS` (chart, watchlist, option chain) within `ANON_LIMITS`.
+  Lock what is already on screen with `useGuest()`. Gates are on unless
+  `NEXT_PUBLIC_AUTH_GATES=off`. Browser tests of other features set
+  `localStorage["terra.dev.gates"] = "off"`, which only development builds read.
 - **Auth / session**: `/api/auth/*` is served by Kinde (`src/auth/kinde.ts`) when
   all four `KINDE_*` variables are set, otherwise by Better Auth
   (`src/auth/server.ts`). Setting only some of them is an error. `get-session`
