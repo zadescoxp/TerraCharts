@@ -3,6 +3,7 @@ import { USDMClient } from "binance";
 import { RestClientV5 } from "bybit-api";
 import { RestClient as OkxClient } from "okx-api";
 import type { MarketTicker, Venue } from "@/core/types";
+import { withTimeout } from "../timeout";
 import { deribitGet } from "./deribit";
 import { hyperliquidTickers } from "./hyperliquid";
 import { bitgetTickers } from "./bitget";
@@ -161,7 +162,7 @@ const LOADERS: Partial<Record<Venue, () => Promise<MarketTicker[]>>> = {
 };
 
 declare global {
-  var __terraTickers: Map<Venue, { at: number; data: MarketTicker[]; pending?: Promise<MarketTicker[]> }> | undefined;
+  var __terraTickers: Map<Venue, { at: number; data: MarketTicker[]; pending?: Promise<MarketTicker[]>; failed?: boolean }> | undefined;
 }
 const cache = (globalThis.__terraTickers ??= new Map());
 
@@ -169,21 +170,35 @@ const cache = (globalThis.__terraTickers ??= new Map());
 export async function venueTickers(venue: Venue, ttl = 8_000): Promise<MarketTicker[]> {
   const hit = cache.get(venue);
   if (hit && Date.now() - hit.at < ttl) return hit.data;
-  if (hit?.pending) return hit.pending;
+  if (hit?.pending) return soon(hit.pending, hit.data);
   const load = LOADERS[venue];
   if (!load) return [];
-  const pending = load()
+  const pending = withTimeout(load(), 20_000, venue)
     .then((data) => {
       cache.set(venue, { at: Date.now(), data });
       return data;
     })
     .catch((e) => {
       console.warn(`[tickers] ${venue}:`, (e as Error).message);
-      cache.set(venue, { at: hit?.at ?? 0, data: hit?.data ?? [] });
+      cache.set(venue, { at: hit?.at ?? 0, data: hit?.data ?? [], failed: true });
       return hit?.data ?? [];
     });
-  cache.set(venue, { at: hit?.at ?? 0, data: hit?.data ?? [], pending });
-  return pending;
+  cache.set(venue, { at: hit?.at ?? 0, data: hit?.data ?? [], pending, failed: hit?.failed });
+  return soon(pending, hit?.data);
+}
+
+/** A slow venue answers with its previous rows, so it cannot delay the other six. */
+function soon(pending: Promise<MarketTicker[]>, previous: MarketTicker[] | undefined) {
+  if (!previous?.length) return pending;
+  return Promise.race([pending, new Promise<MarketTicker[]>((r) => setTimeout(r, 2_500, previous))]);
+}
+
+/** Price feed state per venue, for /api/health. `at` is the last good snapshot (0 = none yet). */
+export function tickerHealth() {
+  return TICKER_VENUES.map((venue) => {
+    const c = cache.get(venue);
+    return { venue, at: c?.at ?? 0, ok: !c?.failed };
+  });
 }
 
 export async function allTickers(venues: Venue[] = Object.keys(LOADERS) as Venue[]): Promise<MarketTicker[]> {
