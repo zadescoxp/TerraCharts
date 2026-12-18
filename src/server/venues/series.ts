@@ -137,8 +137,11 @@ function oiFetcher(inst: Instrument, res: Resolution): Fetch | null {
       if (!pts.length) return pts;
       const k = await backfillKlines(inst.id, res, end, Math.min(1000, pts.length + 5));
       const close = new Map(k.data.map((b) => [b.time, b.close]));
-      const last = k.data.at(-1)?.close ?? 0;
-      return pts.map((p) => ({ time: p.time, value: p.value * (close.get(p.time) ?? last) }));
+      // Omit missing closes instead of valuing historical OI at today's price.
+      return pts.flatMap((p) => {
+        const price = close.get(p.time);
+        return price ? [{ time: p.time, value: p.value * price }] : [];
+      });
     };
   }
   return (end, limit) => c.fetchOpenInterest!(inst, res, end, limit);
@@ -149,7 +152,7 @@ export async function backfillOpenInterest(instrumentId: string, res: Resolution
   if (!inst) throw new Error(`unknown instrument ${instrumentId}`);
   const f = oiFetcher(inst, res);
   if (!f) return snapshotSeries(`snap:oi:${instrumentId}`, instrumentId, end, limit, Math.max(RESOLUTION_MS[res], 300_000), res);
-  return backfillSeries(`oi:${instrumentId}:${res}`, RESOLUTION_MS[res], end, limit, f, inst.venue, instrumentId, res);
+  return backfillSeries(`oi-usd:${instrumentId}:${res}`, RESOLUTION_MS[res], end, limit, f, inst.venue, instrumentId, res);
 }
 
 /**
@@ -276,6 +279,7 @@ export function startSnapshots() {
       const ins = db().prepare("INSERT OR REPLACE INTO series (key, time, value) VALUES (?, ?, ?)");
       db().transaction(() => {
         for (const x of list) {
+          if (Date.now() - x.time > 60_000) continue;
           if (x.openInterest) ins.run(`snap:oi:${x.instrumentId}`, t, x.openInterest);
           if (x.funding !== undefined) ins.run(`snap:funding:${x.instrumentId}`, t, x.funding);
         }
@@ -285,5 +289,6 @@ export function startSnapshots() {
     }
   };
   globalThis.__terraSnapTimer = setInterval(run, 300_000);
+  globalThis.__terraSnapTimer.unref?.();
   void run();
 }
