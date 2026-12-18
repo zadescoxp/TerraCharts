@@ -6,6 +6,13 @@
  * accent (token "terra"); green/red reserved for direction. Use these via Tailwind
  * (bg-surface, text-muted, border-line ...) or var(--...) in canvas code.
  */
+/* Phones, upright or on their side. Keep in step with src/core/phone.ts. */
+@custom-variant phone {
+  @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+    @slot;
+  }
+}
+
 @theme {
   --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-host-grotesk), ui-monospace, monospace;
@@ -411,6 +418,16 @@ input:focus-visible,
   margin: 5px 2px;
   border-radius: 7px;
   padding: 0 2px 0 10px;
+}
+
+/* One window at a time: the bar at the bottom replaces the tabs (src/shell/PhoneBar.tsx). */
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .dockview-theme-terra { --dv-tabs-and-actions-container-height: 0px; --dv-gap-size: 0px; }
+  .dockview-theme-terra .dv-tabs-and-actions-container { display: none; }
+  .dockview-theme-terra .dv-groupview { border-width: 1px 0 0; border-radius: 0; }
+  /* Safari zooms the whole page into any field with smaller text. */
+  input, select, textarea, [cmdk-input] { font-size: 16px !important; }
+  button { touch-action: manipulation; }
 }
 
 /* ---------- cmdk ---------- */
