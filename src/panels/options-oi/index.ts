@@ -9,7 +9,7 @@ registerPanel<OiParams>({
   title: "OI by Strike",
   category: "options",
   icon: ChartColumn,
-  description: "Call vs put open interest and volume by strike with max pain.",
+  description: "Open contracts by strike, with max pain",
   component: lazy(() => import("./OpenInterestPanel")),
   defaultParams: { channel: "terra", metric: "oi", unit: "coin" },
   keywords: ["open interest","volume","max pain","put call ratio","strikes"],
