@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Anchor, ArrowRightToLine, ArrowUp, ArrowUpRight, Brush, Circle, Columns3, Egg, Fan, Grid3x3,
-  MessageSquareText, Minus, MoveDiagonal2, MoveHorizontal, MoveUpRight, MoveVertical, Rows2, Rows4,
+  Anchor, ArrowRightToLine, ArrowUp, ArrowUpRight, Circle, Columns3, Egg, Fan, Grid3x3,
+  MessageSquareText, Minus, MoveDiagonal2, MoveHorizontal, MoveUpRight, MoveVertical, Pencil, Rows2, Rows4,
   Ruler, SeparatorVertical, Slash, Spline, Square, Tag, TrendingDown, TrendingUp, Triangle, Type,
   Waypoints, SquareDashed,
 } from "lucide-react";
@@ -42,6 +42,11 @@ export const TOOL_GROUPS: ToolGroup[] = [
     ],
   },
   {
+    id: "freehand",
+    label: "Freehand",
+    tools: [{ id: "brush", overlay: "brush", label: "Pencil", icon: Pencil, key: "P" }],
+  },
+  {
     id: "channels",
     label: "Channels",
     tools: [
@@ -69,7 +74,6 @@ export const TOOL_GROUPS: ToolGroup[] = [
       { id: "ellipse", overlay: "ellipse", label: "Ellipse", icon: Egg },
       { id: "triangle", overlay: "triangle", label: "Triangle", icon: Triangle },
       { id: "curve", overlay: "curve", label: "Arc / curve", icon: Spline },
-      { id: "brush", overlay: "brush", label: "Brush", icon: Brush, key: "B" },
     ],
   },
   {
