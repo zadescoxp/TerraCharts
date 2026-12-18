@@ -1,0 +1,110 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Anchor, ArrowRightToLine, ArrowUp, ArrowUpRight, Brush, Circle, Columns3, Egg, Fan, Grid3x3,
+  MessageSquareText, Minus, MoveDiagonal2, MoveHorizontal, MoveUpRight, MoveVertical, Rows2, Rows4,
+  Ruler, SeparatorVertical, Slash, Spline, Square, Tag, TrendingDown, TrendingUp, Triangle, Type,
+  Waypoints, SquareDashed,
+} from "lucide-react";
+
+/**
+ * Drawing tools shown in the chart's left toolbar. `overlay` is the KLineChart
+ * overlay name (built-in or registered in overlays.ts).
+ */
+export interface ToolDef {
+  id: string;
+  overlay: string;
+  label: string;
+  icon: LucideIcon;
+  shortcut?: string;
+}
+
+export interface ToolGroup {
+  id: string;
+  label: string;
+  tools: ToolDef[];
+}
+
+export const TOOL_GROUPS: ToolGroup[] = [
+  {
+    id: "lines",
+    label: "Lines",
+    tools: [
+      { id: "trend", overlay: "segment", label: "Trend line", icon: Slash, shortcut: "Alt+T" },
+      { id: "ray", overlay: "rayLine", label: "Ray", icon: MoveUpRight },
+      { id: "extended", overlay: "straightLine", label: "Extended line", icon: MoveDiagonal2 },
+      { id: "arrow", overlay: "arrow", label: "Arrow", icon: ArrowUpRight },
+      { id: "hline", overlay: "horizontalStraightLine", label: "Horizontal line", icon: Minus, shortcut: "Alt+H" },
+      { id: "hray", overlay: "horizontalRayLine", label: "Horizontal ray", icon: ArrowRightToLine },
+      { id: "vline", overlay: "verticalStraightLine", label: "Vertical line", icon: SeparatorVertical, shortcut: "Alt+V" },
+      { id: "vray", overlay: "verticalRayLine", label: "Vertical ray", icon: ArrowUp },
+      { id: "priceLine", overlay: "priceLine", label: "Price line", icon: Tag },
+    ],
+  },
+  {
+    id: "channels",
+    label: "Channels",
+    tools: [
+      { id: "parallel", overlay: "parallelStraightLine", label: "Parallel channel", icon: Rows2 },
+      { id: "priceChannel", overlay: "priceChannelLine", label: "Price channel", icon: Waypoints },
+    ],
+  },
+  {
+    id: "fib",
+    label: "Fibonacci & Gann",
+    tools: [
+      { id: "fibRet", overlay: "fibRetracement", label: "Fib retracement", icon: Rows4, shortcut: "Alt+F" },
+      { id: "fibExt", overlay: "fibExtension", label: "Trend-based fib extension", icon: Spline },
+      { id: "fibFan", overlay: "fibFan", label: "Fib fan", icon: Fan },
+      { id: "fibTime", overlay: "fibTimeZones", label: "Fib time zones", icon: Columns3 },
+      { id: "gann", overlay: "gannBox", label: "Gann box", icon: Grid3x3 },
+    ],
+  },
+  {
+    id: "shapes",
+    label: "Shapes",
+    tools: [
+      { id: "rect", overlay: "rectangle", label: "Rectangle", icon: Square, shortcut: "Alt+R" },
+      { id: "circle", overlay: "circle", label: "Circle", icon: Circle },
+      { id: "ellipse", overlay: "ellipse", label: "Ellipse", icon: Egg },
+      { id: "triangle", overlay: "triangle", label: "Triangle", icon: Triangle },
+      { id: "curve", overlay: "curve", label: "Arc / curve", icon: Spline },
+      { id: "brush", overlay: "brush", label: "Brush", icon: Brush, shortcut: "Alt+B" },
+    ],
+  },
+  {
+    id: "positions",
+    label: "Positions & measure",
+    tools: [
+      { id: "long", overlay: "longPosition", label: "Long position", icon: TrendingUp },
+      { id: "short", overlay: "shortPosition", label: "Short position", icon: TrendingDown },
+      { id: "priceRange", overlay: "priceRange", label: "Price range", icon: MoveVertical },
+      { id: "dateRange", overlay: "dateRange", label: "Date range", icon: MoveHorizontal },
+      { id: "measure", overlay: "measure", label: "Measure", icon: Ruler, shortcut: "Alt+M" },
+      { id: "avwap", overlay: "anchoredVwap", label: "Anchored VWAP", icon: Anchor },
+    ],
+  },
+  {
+    id: "notes",
+    label: "Text & notes",
+    tools: [
+      { id: "note", overlay: "note", label: "Text", icon: Type },
+      { id: "callout", overlay: "callout", label: "Callout", icon: MessageSquareText },
+      { id: "annotation", overlay: "simpleAnnotation", label: "Price note", icon: SquareDashed },
+    ],
+  },
+];
+
+export const ALL_TOOLS = TOOL_GROUPS.flatMap((g) => g.tools);
+export const TOOL_BY_ID = Object.fromEntries(ALL_TOOLS.map((t) => [t.id, t])) as Record<string, ToolDef>;
+export const TOOL_BY_OVERLAY = Object.fromEntries(ALL_TOOLS.map((t) => [t.overlay, t])) as Record<string, ToolDef>;
+
+/** Alt+<code> shortcuts → tool id. */
+export const TOOL_SHORTCUTS: Record<string, string> = {
+  KeyT: "trend",
+  KeyH: "hline",
+  KeyV: "vline",
+  KeyF: "fibRet",
+  KeyR: "rect",
+  KeyB: "brush",
+  KeyM: "measure",
+};

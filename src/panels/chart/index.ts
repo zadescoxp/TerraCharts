@@ -1,15 +1,18 @@
 import { lazy } from "react";
 import { CandlestickChart } from "lucide-react";
 import { registerPanel } from "@/core/panels";
-import type { ChartParams } from "./ChartPanel";
+import { registerChartCommands } from "@/charting/commands";
+import type { ChartParams } from "./types";
 
 registerPanel<ChartParams>({
   id: "chart",
   title: "Chart",
   category: "charts",
   icon: CandlestickChart,
-  description: "Candlestick chart with drawing tools and indicators, backfilled from the venue.",
+  description: "Pro chart: drawing tools, 40+ indicators incl. backfilled OI / funding / CVD, compare, Heikin Ashi.",
   component: lazy(() => import("./ChartPanel")),
   defaultParams: { channel: "terra", resolution: "1h" },
-  keywords: ["candles", "price", "tradingview", "kline"],
+  keywords: ["candles", "price", "tradingview", "kline", "indicators", "drawing"],
 });
+
+registerChartCommands();
