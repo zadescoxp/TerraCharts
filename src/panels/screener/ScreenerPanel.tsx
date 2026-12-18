@@ -9,6 +9,7 @@ import { useLiveTickers, useTickers, useTickerSnapshot } from "@/data/live/ticke
 import { AssetLogo, VENUE_LABEL, VenueLogo } from "@/data/logos";
 import { ChannelDot, Toolbar } from "../common/PanelToolbar";
 import { Chip, SortHeader, dirClass, fmtPct, fmtPrice, fmtUsd, fundingNorm } from "../market-watch/shared";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 type SortKey = "market" | "venue" | "last" | "chg" | "vol" | "oi" | "funding" | "basis";
 const VENUES: Venue[] = ["binance", "bybit", "okx", "hyperliquid", "bitget", "gate", "deribit"];
@@ -191,7 +192,7 @@ export default function ScreenerPanel({ params, updateParams }: PanelProps<Scree
       </div>
 
       <div ref={scroller} className="min-h-0 flex-1 overflow-auto" onScroll={(e) => setView({ top: e.currentTarget.scrollTop, h: e.currentTarget.clientHeight })}>
-        {!Object.keys(instruments).length && <div className="p-4 text-xs text-faint">Loading markets…</div>}
+        {!Object.keys(instruments).length && <LogoLoader label="Loading markets" />}
         <div style={{ height: rows.length * ROW_H, position: "relative" }}>
           {visible.map((i, k) => {
             const t = ticks[i.id];
