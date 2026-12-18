@@ -1,7 +1,10 @@
 import "server-only";
 import type { OptionQuote } from "@/core/types";
 import { deribitGet } from "@/server/venues/deribit";
-import { finalizeQuote, num, parseDmy, pos, type VenueChain } from "./common";
+import { parseDeribitOption } from "@/options/deribit";
+import { finalizeQuote, num, pos, type VenueChain } from "./common";
+
+export { parseDeribitOption };
 
 /**
  * Deribit: inverse (coin-settled) options on BTC/ETH, USDC-settled linear
@@ -26,18 +29,6 @@ interface Summary {
   underlying_price: number;
   estimated_delivery_price: number;
   creation_timestamp: number;
-}
-
-/** Parse "BTC-27MAR26-100000-C" or "SOL_USDC-27MAR26-1d5-P" (Deribit writes decimals as "d"). */
-export function parseDeribitOption(name: string) {
-  const parts = name.split("-");
-  if (parts.length !== 4) return null;
-  const base = parts[0].split("_")[0];
-  const expiry = parseDmy(parts[1]);
-  const strike = Number(parts[2].replace("d", "."));
-  const optionType = parts[3] === "C" ? ("call" as const) : ("put" as const);
-  if (!Number.isFinite(expiry) || !(strike > 0)) return null;
-  return { base, expiry, strike, optionType, linear: parts[0].includes("_") };
 }
 
 async function summaries(currency: string) {

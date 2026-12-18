@@ -7,7 +7,7 @@ import type { MetricKey } from "@/options/analytics";
 import type { OptionTrade } from "@/options/types";
 import { getJson } from "./common";
 import { bybitHistoricalVol } from "./bybit";
-import { parseDeribitOption } from "./deribit";
+import { deribitCurrency, normaliseDeribitTrade, type DeribitTrade } from "@/options/deribit";
 
 /* ------------------------------------------------------------------ */
 /* Candle read-through cache (DVOL, per-option OHLC)                   */
@@ -177,42 +177,6 @@ export async function optionOhlc(instrumentId: string, res: Resolution, end: num
 /* Trades / flow                                                       */
 /* ------------------------------------------------------------------ */
 
-interface DeribitTrade {
-  timestamp: number;
-  iv?: number;
-  price: number;
-  direction: "buy" | "sell";
-  index_price: number;
-  instrument_name: string;
-  amount: number;
-  trade_id: string;
-  block_trade_id?: string;
-}
-
-export function normaliseDeribitTrade(t: DeribitTrade): OptionTrade | null {
-  const p = parseDeribitOption(t.instrument_name);
-  if (!p) return null;
-  // Inverse premium is coin per contract; USDC premium is already USD.
-  const unitUsd = p.linear ? t.price : t.price * t.index_price;
-  return {
-    instrumentId: `deribit:option:${t.instrument_name}`,
-    venue: "deribit",
-    base: p.base,
-    strike: p.strike,
-    expiry: p.expiry,
-    optionType: p.optionType,
-    time: t.timestamp,
-    price: unitUsd,
-    size: t.amount,
-    side: t.direction,
-    iv: t.iv != null ? t.iv / 100 : undefined,
-    block: !!t.block_trade_id,
-    premiumUsd: unitUsd * t.amount,
-    indexPrice: t.index_price,
-    tradeId: t.trade_id,
-  };
-}
-
 /**
  * Option prints for a base, newest first from the venue, returned oldest →
  * newest. Pages Deribit back from `end` until `limit` prints with premium ≥
@@ -221,7 +185,7 @@ export function normaliseDeribitTrade(t: DeribitTrade): OptionTrade | null {
 export async function optionTrades(base: string, end: number, since: number, limit: number, minPremium: number) {
   const key = `opt:trades:${base}:${Math.floor(end / 15000)}:${since}:${limit}:${minPremium}`;
   return cached(key, 15_000, async (): Promise<BackfillResponse<OptionTrade>> => {
-    const currency = ["BTC", "ETH"].includes(base) ? base : "USDC";
+    const currency = deribitCurrency(base);
     const out: OptionTrade[] = [];
     let cursor = end;
     let hasMore = false;

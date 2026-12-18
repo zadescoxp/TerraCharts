@@ -2,25 +2,13 @@ import "server-only";
 import type { OptionQuote } from "@/core/types";
 import { b76Greeks, impliedVol, yearsTo } from "@/options/math";
 
-const MONTHS: Record<string, number> = {
-  JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11,
-};
-
-/** All crypto option venues expire at 08:00 UTC. */
-const EXPIRY_HOUR = 8;
-
-/** "27MAR26" / "5DEC26" → ms at 08:00 UTC. */
-export function parseDmy(code: string) {
-  const m = /^(\d{1,2})([A-Z]{3})(\d{2})$/.exec(code);
-  if (!m) return NaN;
-  return Date.UTC(2000 + Number(m[3]), MONTHS[m[2]], Number(m[1]), EXPIRY_HOUR);
-}
+export { parseDmy } from "@/options/deribit";
 
 /** "261225" (YYMMDD) → ms at 08:00 UTC. */
 export function parseYymmdd(code: string) {
   const m = /^(\d{2})(\d{2})(\d{2})$/.exec(code);
   if (!m) return NaN;
-  return Date.UTC(2000 + Number(m[1]), Number(m[2]) - 1, Number(m[3]), EXPIRY_HOUR);
+  return Date.UTC(2000 + Number(m[1]), Number(m[2]) - 1, Number(m[3]), 8);
 }
 
 export const num = (v: unknown) => {
