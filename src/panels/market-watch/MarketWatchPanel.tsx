@@ -145,7 +145,7 @@ export default function MarketWatchPanel({ params, updateParams }: PanelProps<Ma
             <div
               key={i.id}
               onClick={() => setChannel(channel, i.id)}
-              className={`group grid h-9 cursor-pointer grid-cols-[1fr_auto] items-center border-b border-line/60 px-2 hover:bg-white/[0.03] ${selected === i.id ? "bg-white/[0.05]" : ""}`}
+              className={`group mx-1 grid h-10 cursor-pointer grid-cols-[1fr_auto] items-center rounded-lg px-1 hover:bg-white/[0.04] ${selected === i.id ? "bg-terra-soft hover:bg-terra-soft" : ""}`}
             >
               <div className="flex min-w-0 items-center gap-2">
                 <button
