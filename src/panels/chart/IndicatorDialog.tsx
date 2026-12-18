@@ -61,7 +61,7 @@ export function IndicatorDialog({
           ))}
           {active.length > 0 && (
             <>
-              <div className="mt-3 px-2.5 pb-1 text-[10px] font-medium uppercase tracking-wider text-faint">On this chart</div>
+              <div className="mt-3 px-2.5 pb-1 text-[11px] font-medium text-faint">On this chart</div>
               <div className="flex flex-col gap-0.5 overflow-y-auto">
                 {active.map((i) => (
                   <div key={i.uid} className="group flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-muted hover:bg-white/5">
