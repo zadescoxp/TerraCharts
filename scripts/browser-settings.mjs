@@ -7,6 +7,7 @@ const URL_ = process.env.TERRA_URL ?? "http://127.0.0.1:3300";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.addInitScript(() => localStorage.setItem("terra.dev.gates", "off"));
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
