@@ -10,6 +10,7 @@ import { AssetLogo, VENUE_LABEL } from "@/data/logos";
 import { usePalette } from "@/shell/palette";
 import { ChannelDot, Toolbar } from "../common/PanelToolbar";
 import { Chip, SortHeader, Sparkline, dirClass, fmtPct, fmtPrice, fmtUsd, toggleFav, setFavs, getFavs, useFavs, useJson } from "./shared";
+import { LogoLoader } from "@/shell/LogoLoader";
 
 export type WatchTab = "watchlist" | "crypto" | "stocks" | "commodities";
 type SortKey = "name" | "last" | "chg" | "vol";
@@ -132,7 +133,7 @@ export default function MarketWatchPanel({ params, updateParams }: PanelProps<Ma
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {!all.length && <div className="p-4 text-xs text-faint">Loading markets…</div>}
+        {!all.length && <LogoLoader label="Loading markets" />}
         {all.length > 0 && !sorted.length && (
           <div className="p-4 text-xs text-faint">{tab === "watchlist" ? "Your watchlist is empty — press + to add markets." : "No markets."}</div>
         )}
