@@ -31,16 +31,19 @@ export function InstrumentButton({
   channel,
   kinds,
   inst,
+  onPick,
 }: {
   channel: LinkChannel;
   kinds?: Instrument["kind"][];
   inst?: Instrument;
+  /** Instead of the usual change to the channel. */
+  onPick?: (i: Instrument) => void;
 }) {
   const pickInstrument = usePalette((s) => s.pickInstrument);
   const set = useWorkspace((s) => s.setChannelInstrument);
   return (
     <button
-      onClick={() => pickInstrument((i) => set(channel, i.id), kinds)}
+      onClick={() => pickInstrument(onPick ?? ((i) => set(channel, i.id)), kinds)}
       className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[13px] font-semibold phone:h-10 phone:text-[14px] hover:bg-white/5"
     >
       {inst ? (
