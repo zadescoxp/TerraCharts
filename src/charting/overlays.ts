@@ -142,6 +142,31 @@ registerOverlay<string>({
   },
 });
 
+// ---------- paper trades (not drawings either) ----------
+
+registerOverlay<{ text: string; color: string; x: number; solid?: boolean }>({
+  name: "paperLevel",
+  totalStep: 2,
+  needDefaultPointFigure: false,
+  needDefaultXAxisFigure: false,
+  needDefaultYAxisFigure: false,
+  createPointFigures: ({ coordinates: [p], bounding, overlay }) => {
+    const { text, color, x, solid } = overlay.extendData;
+    return p && [
+      {
+        type: "line", ignoreEvent: true,
+        attrs: { coordinates: [{ x: 0, y: p.y }, { x: bounding.width, y: p.y }] },
+        styles: { color: withAlpha(color, 0.7), size: 1, style: solid ? "solid" : "dashed", dashedValue: [6, 4] },
+      },
+      {
+        type: "text", ignoreEvent: true,
+        attrs: { x, y: p.y, text, align: "left", baseline: "middle" },
+        styles: { ...labelStyle(COLORS.text, COLORS.overlay), borderColor: color, borderSize: 1, borderStyle: "solid" },
+      },
+    ];
+  },
+});
+
 // ---------- shapes ----------
 
 base("rectangle", 3, ({ coordinates, overlay }) => {
