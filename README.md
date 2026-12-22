@@ -50,6 +50,13 @@ There are also windows for the volatility smile, skew, term structure and open i
 
 Plus a screener, open interest, basis, watchlists, price alerts and stock perpetuals such as NVDA and TSLA.
 
+### Practise with paper trading
+
+Trade with a practice balance at live prices, using market, limit and stop orders, stop losses, take
+profits and leverage. Build an algo from rules such as “buy when the 21 average crosses above the 55”,
+test it on past candles, then let it trade on paper. Fees, slippage, maintenance margin and funding are
+yours to set.
+
 ### Use it on a phone
 
 <p align="center"><img src="docs/images/phone.webp" width="640" alt="The chart, watchlist and option chain on a phone"></p>
@@ -61,7 +68,7 @@ Plus a screener, open interest, basis, watchlists, price alerts and stock perpet
 | Futures and perpetuals | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Options | ✓ | ✓ | ✓ | ✓ | | | |
 
-Only public market data is used. TerraCharts never asks for exchange keys and cannot place trades.
+Only public market data is used. TerraCharts never asks for exchange keys and cannot place real trades.
 Live option trades cover Deribit and Bybit.
 
 ## Run your own copy
