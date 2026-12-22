@@ -21,7 +21,7 @@ export default function Page() {
         <li>You can use the chart, watchlist and option chain without an account.</li>
         <li>We do not sell your data, and there are no ads.</li>
         <li>Analytics stays off unless you allow it.</li>
-        <li>We never ask for exchange keys, and the app cannot place trades.</li>
+        <li>We never ask for exchange keys, and the app cannot place real trades. Paper trades are practice only.</li>
       </ul>
 
       <h2>Without an account</h2>
@@ -38,7 +38,7 @@ export default function Page() {
       </p>
       <p>
         Our database holds your Kinde user ID and what you save: workspaces, drawings, watchlist, alerts, option
-        strategies and settings, including a display name if you set one. We use it only to give it back to you on your
+        strategies, paper trades, algos and settings, including a display name if you set one. We use it only to give it back to you on your
         devices.
       </p>
 
@@ -92,7 +92,8 @@ export default function Page() {
       <h2>Your choices</h2>
       <p>
         In the terminal, open Settings, then Profile. <strong>Download</strong> gives you a copy of everything saved to your
-        account. <strong>Delete</strong> removes your workspaces, drawings, alerts and settings.
+        account. <strong>Delete</strong> removes your workspaces, drawings, alerts, paper
+        trades, algos and settings.
       </p>
       <p>
         To delete the account itself, or to see, correct or object to how we use your data, write to <Mail />. We answer
