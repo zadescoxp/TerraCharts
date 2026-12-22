@@ -2,7 +2,7 @@ import { Site } from "@/landing/Site";
 import "./legal.css";
 
 /** When the policies last changed. Update it with any change of meaning. */
-export const UPDATED = "18 December 2026";
+export const UPDATED = "22 December 2026";
 export const CONTACT = "info@kadeandco.xyz";
 export const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 

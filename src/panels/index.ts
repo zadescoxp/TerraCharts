@@ -27,5 +27,9 @@ import "./options-term";
 // market
 import "./market-watch";
 
+// practice
+import "./algos";
+import "./paper";
+
 // tools
 import "./welcome";

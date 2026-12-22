@@ -22,6 +22,7 @@ export type GatedFeature =
   | "save-layout"       // saving and loading named workspaces
   | "drawing-sync"      // persisting drawings across devices
   | "alerts"
+  | "paper-trading"     // practice orders and algos
   | "options-strategy"; // strategy builder / payoff saving
 
 export const ANON_LIMITS = {
@@ -43,6 +44,7 @@ export const FEATURE_COPY: Record<GatedFeature, string> = {
   "save-layout": "Sign in to save and sync your workspaces.",
   "drawing-sync": "Sign in to keep your drawings across devices.",
   "alerts": "Sign in to create alerts.",
+  "paper-trading": "Sign in to practise with paper trades and algos.",
   "options-strategy": "Sign in to save option strategies.",
 };
 

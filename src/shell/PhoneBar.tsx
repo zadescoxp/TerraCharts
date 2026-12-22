@@ -8,7 +8,7 @@ import { useWorkspace } from "@/core/workspace";
 import { applyDefaultLayout } from "./layouts";
 import { Item, WindowList } from "./WindowList";
 
-const SHORT: Record<string, string> = { chart: "Chart", "market-watch": "Markets", "options-chain": "Options" };
+const SHORT: Record<string, string> = { chart: "Chart", "market-watch": "Markets", "options-chain": "Options", paper: "Paper" };
 const SLOTS = 4;
 
 const typeOf = (p: IDockviewPanel) => String(p.params?.panelType);

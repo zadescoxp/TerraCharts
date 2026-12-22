@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, CandlestickChart, Keyboard, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Bell, CandlestickChart, Keyboard, SlidersHorizontal, UserRound, type LucideIcon } from "lucide-react";
 import { chime } from "@/alerts/engine";
 import { signOut } from "@/auth/client";
 import { SWATCHES } from "@/charting/palette";
@@ -11,6 +11,7 @@ import { useEntitlements } from "@/core/entitlements";
 import { DEFAULT_APP_SETTINGS, ZONES, setSettings, useSettings, zoneLabel, type Settings } from "@/core/settings";
 import { closeSettings, openSettings, useSettingsDialog, type SettingsSection } from "@/core/settingsDialog";
 import { useWorkspace } from "@/core/workspace";
+import { PaperSettings } from "@/paper/PaperSettings";
 import { Modal, Swatch, cx } from "@/panels/chart/ui";
 import { Avatar, useDisplayName } from "./Avatar";
 import { GA_ID, setConsent, useConsent } from "./consent";
@@ -21,6 +22,7 @@ const SECTIONS: [SettingsSection, string, LucideIcon][] = [
   ["profile", "Profile", UserRound],
   ["chart", "Charts", CandlestickChart],
   ["alerts", "Alerts", Bell],
+  ["paper", "Paper trading", ArrowLeftRight],
   ["shortcuts", "Shortcuts", Keyboard],
   ["general", "General", SlidersHorizontal],
 ];
@@ -58,7 +60,7 @@ export function SettingsDialog() {
               aria-current={section === id ? "page" : undefined}
               onClick={() => openSettings(id)}
               className={cx(
-                "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px]",
+                "flex h-8 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-left text-[13px]",
                 section === id ? "bg-white/8 text-text" : "text-muted hover:bg-white/4 hover:text-text",
               )}
             >
@@ -71,6 +73,7 @@ export function SettingsDialog() {
           {section === "profile" && <Profile />}
           {section === "chart" && <Charts />}
           {section === "alerts" && <AlertSettings />}
+          {section === "paper" && <PaperSettings />}
           {section === "shortcuts" && <Shortcuts />}
           {section === "general" && <General />}
         </div>
@@ -81,7 +84,7 @@ export function SettingsDialog() {
 
 // ---------------------------------------------------------------- pieces
 
-function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+export function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-12 items-center justify-between gap-5 border-b border-line py-2.5 last:border-0">
       <div className="min-w-0">
@@ -95,7 +98,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 type Flag = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings];
 
-function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
   return (
     <button
       type="button"
@@ -137,7 +140,7 @@ function Colors({ k, label }: { k: "upColor" | "downColor" | "avatarColor"; labe
   );
 }
 
-const quiet = "h-8 rounded-lg border border-line-strong px-3 text-[12px] text-muted hover:text-text disabled:opacity-40";
+export const quiet = "h-8 rounded-lg border border-line-strong px-3 text-[12px] text-muted hover:text-text disabled:opacity-40";
 
 // ---------------------------------------------------------------- sections
 
@@ -165,7 +168,7 @@ function Profile() {
       </div>
       {!signedIn && (
         <p className="pb-2 text-[12px] leading-relaxed text-muted">
-          Your work is saved on this device. Sign in to keep layouts, drawings and alerts on all your devices.
+          Your work is saved on this device. Sign in to keep layouts, drawings, alerts and paper trades on all your devices.
         </p>
       )}
       <Row label="Display name" hint="Shown in the app only">
@@ -219,11 +222,11 @@ function AccountData({ userId }: { userId: string }) {
     <>
       <Row
         label="Saved to your account"
-        hint={counts ? `${n(counts.workspaces, "workspace")}, ${n(counts.drawings, "drawing")}, ${n(counts.alerts, "alert")}` : "Layouts, drawings, alerts and settings"}
+        hint={counts ? `${n(counts.workspaces, "workspace")}, ${n(counts.drawings, "drawing")}, ${n(counts.alerts, "alert")}` : "Layouts, drawings, alerts, paper trades and settings"}
       >
         <a href="/api/user/data" download="terracharts-data.json" className={cx(quiet, "flex items-center")}>Download</a>
       </Row>
-      <Row label="Delete saved data" hint={error || "Removes your workspaces, drawings, alerts and settings. Your account stays."}>
+      <Row label="Delete saved data" hint={error || "Removes your workspaces, drawings, alerts, paper trades and settings. Your account stays."}>
         {sure ? (
           <>
             <button className={quiet} disabled={busy} onClick={() => setSure(false)}>Cancel</button>

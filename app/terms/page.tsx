@@ -22,8 +22,9 @@ export default function Page() {
       <h2>What TerraCharts is</h2>
       <p>
         TerraCharts shows market data for crypto futures, perpetuals and options, and for stock perpetuals listed on
-        crypto exchanges. It cannot place trades, hold money or connect to your exchange account. Buy and sell buttons in
-        the strategy builder only add example positions.
+        crypto exchanges. It cannot place real trades, hold money or connect to your exchange account. Buy and sell buttons in
+        the strategy builder only add example positions. Paper trading and algos use a practice balance: no order reaches an
+        exchange, and their results are estimates. Real trades can turn out worse.
       </p>
 
       <h2>Not financial advice</h2>

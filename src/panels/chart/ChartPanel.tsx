@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { init, dispose, type Chart, type Indicator, type KLineData, type PeriodType } from "klinecharts";
-import { BellPlus, PencilRuler, Camera, Layers, Settings2, Sigma, X } from "lucide-react";
+import { ArrowLeftRight, BellPlus, PencilRuler, Camera, Layers, Settings2, Sigma, X } from "lucide-react";
 import type { PanelProps } from "@/core/panels";
 import { useWorkspace, type LinkChannel } from "@/core/workspace";
 import { ANON_LIMITS, gate, useEntitlements, useGuest } from "@/core/entitlements";
 import type { BackfillResponse, Candle, Resolution } from "@/core/types";
 import { getSettings, useSettings, zoneOf, type Settings } from "@/core/settings";
 import { openAlertForm, useAlerts } from "@/alerts/store";
+import { usePaperLevels } from "@/paper/levels";
+import { openPaper } from "@/paper/store";
 import { useInstrument, loadInstruments } from "@/data/instruments";
 import { RESOLUTION_MS } from "@/core/types";
 import { subscribeKlines } from "@/data/live/klines";
@@ -103,6 +105,7 @@ function chartSettings(app: Settings, own?: Partial<ChartSettings>): ChartSettin
 }
 
 const ALERT_GROUP = "terra-alerts";
+const PAPER_GROUP = "terra-paper";
 
 export default function ChartPanel({ panelId, params, updateParams, setTitle }: PanelProps<ChartParams>) {
   const phone = usePhone();
@@ -407,6 +410,16 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
     return () => void chart.removeOverlay({ groupId: ALERT_GROUP });
   }, [alerts, inst, dm]);
 
+  // ---------- paper positions and orders ----------
+  const paperLevels = usePaperLevels(inst);
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !paperLevels.length) return;
+    for (const { value, ...extendData } of paperLevels)
+      chart.createOverlay({ name: "paperLevel", groupId: PAPER_GROUP, lock: true, points: [{ value }], extendData });
+    return () => void chart.removeOverlay({ groupId: PAPER_GROUP });
+  }, [paperLevels, dm]);
+
   // ---------- styles / timezone / scale ----------
   useEffect(() => {
     chartRef.current?.setStyles(buildStyles(settings, chartType, inst?.pricePrecision ?? 2, phone));
@@ -677,6 +690,9 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
           </div>
           <IconBtn title="Create alert (A)" onClick={() => openAlertForm(instrumentId)}>
             <BellPlus size={14} />
+          </IconBtn>
+          <IconBtn title="Paper trade" onClick={() => openPaper(instrumentId, channel)}>
+            <ArrowLeftRight size={14} />
           </IconBtn>
           <IconBtn title="Export PNG" onClick={screenshot}>
             <Camera size={14} />

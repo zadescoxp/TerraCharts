@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-export type SettingsSection = "profile" | "chart" | "alerts" | "shortcuts" | "general";
+export type SettingsSection = "profile" | "chart" | "alerts" | "paper" | "shortcuts" | "general";
 
 /** Which settings section is open. `null` when closed. */
 export const useSettingsDialog = create<{ section: SettingsSection | null }>(() => ({ section: null }));

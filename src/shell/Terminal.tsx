@@ -17,6 +17,7 @@ import { CommandPalette } from "./CommandPalette";
 import { SignInDialog } from "./SignInDialog";
 import { SettingsDialog } from "./SettingsDialog";
 import { Alerts } from "@/alerts/ui";
+import { PaperTrading } from "@/paper/ui";
 import { usePalette } from "./palette";
 import { layoutKey } from "./layoutKey";
 import { PhoneBar } from "./PhoneBar";
@@ -150,6 +151,7 @@ export function Terminal() {
       <SignInDialog />
       <SettingsDialog />
       <Alerts />
+      <PaperTrading />
     </div>
   );
 }
