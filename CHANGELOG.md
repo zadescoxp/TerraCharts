@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (22 December 2026)
+
+- **Paper trading:** a practice account at live prices, with market, limit and stop orders, stop loss,
+  take profit and leverage up to 100×. Positions and orders show on the chart. History can be downloaded.
+- **Algos:** build one from rules or an example, test it on up to 10,000 past candles, and let it trade
+  on paper. Algos run while the app is open and catch up from candles when you return.
+- **Costs:** set the taker and maker fee, slippage, maintenance margin and funding in Settings, under
+  Paper trading.
+
 ## 1.0.0 (18 December 2026)
 
 The first public release.
