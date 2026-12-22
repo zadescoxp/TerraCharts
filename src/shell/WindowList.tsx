@@ -10,6 +10,7 @@ const CATEGORY_LABEL: Record<PanelCategory, string> = {
   futures: "Futures & perps",
   options: "Options",
   market: "Market",
+  paper: "Practice",
   tools: "Tools",
 };
 
