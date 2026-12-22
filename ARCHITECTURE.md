@@ -98,6 +98,15 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
 - **Alerts** (`src/alerts/`): rules in `logic.ts`, live watching in `engine.ts`.
   They are checked in the browser while the app is open, by one tab at a time.
   Price levels reached while it was closed are found in candles on return.
+- **Paper trading** (`src/paper/`): no order ever leaves the app. `logic.ts` and
+  `algos.ts` are pure and tested. The list of entries (fills, funding, changed
+  levels) is the only record: balance and positions are worked out from it with
+  `apply`, so two devices merge by entry id. `engine.ts` watches live prices in
+  one tab at a time (Web Lock) and first replays the candles missed while the
+  app was closed. Inside one candle the worse outcome is assumed: a stop comes
+  before a target. Algos read closed candles and trade at the next open, both
+  live and in `backtest`. Prefs: `paper`, `paper:algos`, `paper:settings`.
+  Windows are `src/panels/paper` and `src/panels/algos`; gate `paper-trading`.
 - **Logos**: `scripts/fetch-logos.mjs` fills `public/logos/assets` and
   `catalog/logos.json`. Run it when venues list new assets, then raise
   `CATALOG_VERSION`. `AssetLogo` shows a letter badge when there is none.
@@ -126,6 +135,7 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
 | charting | `src/panels/chart/**`, `src/charting/**` (drawing toolbar, indicator library, custom crypto indicators), `app/api/backfill/{oi,funding,...}` |
 | options | `src/panels/options-*/**`, `src/options/**` (math, normalisers), `src/server/options/**`, `app/api/options/**` |
 | auth | `src/auth/**`, `app/api/auth/**`, `app/api/workspaces/**`, `app/api/user/**`, `proxy.ts`, `app/(auth)/**`, `src/shell/SignInDialog.tsx`, `src/shell/AccountMenu.tsx` |
+| paper | `src/paper/**`, `src/panels/{paper,algos}/**` |
 | markets | `src/panels/{market-watch,funding,basis,...}/**`, `src/server/venues/**`, `src/data/live/**`, `app/api/markets/**` |
 
 Shared files you may touch with small, additive edits only: `src/panels/index.ts`
