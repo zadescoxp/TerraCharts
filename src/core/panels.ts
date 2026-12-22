@@ -13,7 +13,7 @@ export interface PanelProps<P = Record<string, unknown>> {
   setTitle: (title: string) => void;
 }
 
-export type PanelCategory = "charts" | "futures" | "options" | "market" | "tools";
+export type PanelCategory = "charts" | "futures" | "options" | "market" | "paper" | "tools";
 
 export interface PanelDefinition<P = Record<string, unknown>> {
   /** Stable id, used in saved layouts. Never rename once shipped. */
