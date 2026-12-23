@@ -53,7 +53,8 @@ Plus a screener, open interest, basis, watchlists, price alerts and stock perpet
 ### Practise with paper trading
 
 Trade with a practice balance at live prices, using market, limit and stop orders, stop losses, take
-profits and leverage. Build an algo from rules such as “buy when the 21 average crosses above the 55”,
+profits and leverage. Buy and sell on the chart, drag orders and stops to a new price, and keep your
+positions in a panel under it. Build an algo from rules such as “buy when the 21 average crosses above the 55”,
 test it on past candles, then let it trade on paper. Fees, slippage, maintenance margin and funding are
 yours to set.
 
