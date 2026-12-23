@@ -11,5 +11,6 @@ registerPanel<PaperParams>({
   description: "Practise orders on live prices with pretend money",
   component: lazy(() => import("./PaperPanel")),
   defaultParams: { channel: "terra" },
+  dock: "bottom",
   keywords: ["practice", "demo", "simulate", "order", "buy", "sell", "position", "long", "short", "pnl"],
 });
