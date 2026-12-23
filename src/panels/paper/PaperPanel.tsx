@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bot, Settings2 } from "lucide-react";
+import { Bot, ChevronDown, Settings2 } from "lucide-react";
+import { closeDock } from "@/core/docks";
 import type { PanelProps } from "@/core/panels";
 import { openSettings } from "@/core/settingsDialog";
 import { openPanel, useWorkspace, type LinkChannel } from "@/core/workspace";
@@ -12,7 +13,7 @@ import { freeCash, usedMargin } from "@/paper/logic";
 import { money, percent } from "@/paper/text";
 import { StartCard, useAccount, usePrices } from "@/paper/ui";
 import { ChannelDot, InstrumentButton, Toolbar } from "../common/PanelToolbar";
-import { IconBtn, cx } from "../chart/ui";
+import { Divider, IconBtn, cx } from "../chart/ui";
 import { dirClass, fmtPct, fmtPrice } from "../market-watch/shared";
 import { History, Orders, Positions, Results } from "./Lists";
 import { Ticket, type TicketParams } from "./Ticket";
@@ -27,7 +28,7 @@ export interface PaperParams extends TicketParams {
 const WIDE = 660;
 const tone = (v: number | undefined) => (!v || Math.abs(v) < 0.005 ? undefined : v > 0 ? "up" : "down");
 
-export default function PaperPanel({ params, updateParams }: PanelProps<PaperParams>) {
+export default function PaperPanel({ params, updateParams, dock }: PanelProps<PaperParams>) {
   const channel = params.channel ?? "terra";
   const instrumentId = useWorkspace((s) => s.channels[channel]);
   const inst = useInstrument(instrumentId);
@@ -55,6 +56,13 @@ export default function PaperPanel({ params, updateParams }: PanelProps<PaperPar
   ];
   const ticket = <Ticket key={instrumentId} inst={inst} last={ticker?.last} params={params} updateParams={updateParams} />;
   const start = paper.account?.start ?? 0;
+  const stats: { label: string; value: string; tone?: "up" | "down"; title?: string }[] = [
+    { label: "Account value", value: money(value), title: "Balance plus open profit and loss" },
+    { label: "Open P&L", value: money(open, true), tone: tone(open) },
+    { label: "Free balance", value: money(freeCash(state)), title: "What new trades can still use" },
+    { label: "Since start", value: value === undefined ? "–" : percent(value / start - 1), tone: tone(value === undefined ? undefined : value - start), title: `Started with ${money(start)}` },
+    { label: "Margin in use", value: money(usedMargin(state)) },
+  ];
 
   return (
     <div ref={box} className="@container flex h-full flex-col text-[12px]">
@@ -69,24 +77,33 @@ export default function PaperPanel({ params, updateParams }: PanelProps<PaperPar
         />
         <span className="num text-[13px]">{fmtPrice(ticker?.last, inst?.pricePrecision)}</span>
         <span className={cx("num text-[11px]", dirClass(ticker?.change24h))}>{ticker?.change24h === undefined ? "" : fmtPct(ticker.change24h)}</span>
+        {/* In the dock every line of height counts, so the figures share the top one. */}
+        {dock && paper.account && (
+          <>
+            <Divider />
+            <div className="flex min-w-0 items-center gap-4 overflow-x-auto px-1 text-[12px] [scrollbar-width:none]">
+              {stats.map((s) => (
+                <span key={s.label} title={s.title} className="flex shrink-0 gap-1.5 whitespace-nowrap">
+                  <span className="text-faint">{s.label}</span>
+                  <span className={cx("num font-medium", s.tone === "up" && "text-up", s.tone === "down" && "text-down")}>{s.value}</span>
+                </span>
+              ))}
+            </div>
+          </>
+        )}
         <div className="ml-auto flex items-center gap-0.5">
           <IconBtn title="Algos" onClick={() => openPanel("algos", { channel })}><Bot size={14} /></IconBtn>
           <IconBtn title="Paper trading settings" onClick={() => openSettings("paper")}><Settings2 size={14} /></IconBtn>
+          {dock && <IconBtn title="Hide paper trading" onClick={() => closeDock(dock)}><ChevronDown size={16} /></IconBtn>}
         </div>
       </Toolbar>
       {!paper.account ? (
         <div className="min-h-0 flex-1"><StartCard text="Buy, sell and test algos, with the fees and slippage you set." /></div>
       ) : (
         <>
-          <StatRow>
-            <Stat label="Account value" value={money(value)} title="Balance plus open profit and loss" />
-            <Stat label="Since start" value={value === undefined ? "–" : percent(value / start - 1)} tone={tone(value === undefined ? undefined : value - start)} title={`Started with ${money(start)}`} />
-            <Stat label="Open P&L" value={money(open, true)} tone={tone(open)} />
-            <Stat label="Free balance" value={money(freeCash(state))} title="What new trades can still use" />
-            <Stat label="Margin in use" value={money(usedMargin(state))} />
-          </StatRow>
+          {!dock && <StatRow>{stats.map((s) => <Stat key={s.label} {...s} />)}</StatRow>}
           <div className="flex min-h-0 flex-1">
-            {wide && <div className="w-[256px] shrink-0 overflow-y-auto border-r border-line">{ticket}</div>}
+            {wide && <div className={cx("w-[256px] shrink-0 overflow-y-auto border-r border-line", dock && "@4xl:w-[480px]")}>{ticket}</div>}
             <div className="flex min-w-0 flex-1 flex-col">
               <div role="tablist" aria-label="Paper trading" className="flex h-8 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line px-1.5 [scrollbar-width:none] phone:h-11">
                 {tabs.map(([id, label]) => (
@@ -101,7 +118,7 @@ export default function PaperPanel({ params, updateParams }: PanelProps<PaperPar
                   </button>
                 ))}
               </div>
-              <div role="tabpanel" className="min-h-0 flex-1 overflow-auto">
+              <div role="tabpanel" className="@container min-h-0 flex-1 overflow-auto">
                 {tab === "order" && ticket}
                 {tab === "positions" && <Positions positions={positions} prices={prices} />}
                 {tab === "orders" && <Orders orders={paper.orders} />}
