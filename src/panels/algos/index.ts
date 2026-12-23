@@ -11,5 +11,6 @@ registerPanel<AlgosParams>({
   description: "Set up rules, test them on past prices, then paper trade them",
   component: lazy(() => import("./AlgosPanel")),
   defaultParams: { channel: "terra" },
+  dock: "side",
   keywords: ["algorithm", "bot", "automate", "strategy", "backtest", "test", "rules", "signals"],
 });
