@@ -28,10 +28,12 @@ export interface Config {
   funding: boolean;
   /** Say when a resting order, stop or algo trades. */
   notify: boolean;
+  /** Show buy and sell buttons on charts, and place orders from a price. */
+  onChart: boolean;
 }
 
 export const DEFAULT_CONFIG: Config = {
-  updatedAt: 0, takerFee: 0.0005, makerFee: 0.0002, slippage: 0.0005, maintenance: 0.005, leverage: 1, funding: true, notify: true,
+  updatedAt: 0, takerFee: 0.0005, makerFee: 0.0002, slippage: 0.0005, maintenance: 0.005, leverage: 1, funding: true, notify: true, onChart: true,
 };
 export const BOUNDS = {
   takerFee: [0, 0.01], makerFee: [-0.001, 0.01], slippage: [0, 0.05], maintenance: [0, 0.05], leverage: [1, 100], start: [100, 100_000_000],
@@ -278,6 +280,20 @@ export function levelsProblem(side: Side, price: number, sl?: number, tp?: numbe
   return "";
 }
 
+/** The two orders that can wait at a price: one buys, one sells. At the last price itself, nothing waits. */
+export function waitingAt(price: number, last: number): { side: Side; type: Order["type"] }[] {
+  if (price === last) return [];
+  return price < last ? [{ side: 1, type: "limit" }, { side: -1, type: "stop" }] : [{ side: -1, type: "limit" }, { side: 1, type: "stop" }];
+}
+
+/** Why an order cannot wait at this price, or "". */
+export function waitProblem(side: Side, type: Order["type"], price: number, last: number): string {
+  if (!(price > 0)) return "Enter a price above zero.";
+  if (waitingAt(price, last).some((o) => o.side === side && o.type === type)) return "";
+  const below = (type === "limit") === (side > 0);
+  return `A ${side > 0 ? "buy" : "sell"} ${type} has to be ${below ? "below" : "above"} the price.`;
+}
+
 // ---------------------------------------------------------------- prices
 
 export interface Step {
@@ -513,7 +529,7 @@ export function parseConfig(v: unknown): Config {
   const out = { ...DEFAULT_CONFIG };
   if (!isObj(v)) return out;
   for (const k of ["takerFee", "makerFee", "slippage", "maintenance", "leverage"] as const) if (num(v[k])) out[k] = clampTo(v[k] as number, BOUNDS[k]);
-  for (const k of ["funding", "notify"] as const) if (typeof v[k] === "boolean") out[k] = v[k];
+  for (const k of ["funding", "notify", "onChart"] as const) if (typeof v[k] === "boolean") out[k] = v[k];
   if (num(v.updatedAt)) out.updatedAt = v.updatedAt as number;
   return out;
 }
