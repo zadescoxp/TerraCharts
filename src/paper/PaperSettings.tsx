@@ -73,6 +73,9 @@ export function PaperSettings() {
       <Row label="Tell me about trades" hint="When an order, stop or algo trades. Sound and desktop notices follow the alert settings.">
         <Switch on={cfg.notify} label="Tell me about trades" onChange={(notify) => setConfig({ notify })} />
       </Row>
+      <Row label="Trade on charts" hint="Buy and sell buttons on each chart, and a + to place an order at a price">
+        <Switch on={cfg.onChart} label="Trade on charts" onChange={(onChart) => setConfig({ onChart })} />
+      </Row>
       <Row label="Default costs">
         <button className={quiet} disabled={same} onClick={() => setConfig({ ...DEFAULT_CONFIG })}>Restore</button>
       </Row>
