@@ -10,6 +10,7 @@ import { listPanels } from "@/core/panels";
 import { gate } from "@/core/entitlements";
 import { loadInstruments } from "@/data/instruments";
 import { applySnapshot, takeSnapshot } from "@/auth/workspaceSync";
+import { Dock } from "./Dock";
 import { PanelHost } from "./PanelHost";
 import { TopBar } from "./TopBar";
 import { StatusBar } from "./StatusBar";
@@ -135,15 +136,21 @@ export function Terminal() {
   return (
     <div className="flex h-full flex-col phone:h-dvh phone:pl-[env(safe-area-inset-left)] phone:pr-[env(safe-area-inset-right)]">
       <TopBar />
-      <div className="relative min-h-0 flex-1 px-2 phone:px-0">
-        <DockviewReact
-          // Phones and wider screens keep separate layouts, so crossing over starts afresh.
-          key={phone ? "phone" : "wide"}
-          className="dockview-theme-terra h-full"
-          components={components}
-          onReady={onReady}
-          floatingGroupBounds="boundedWithinViewport"
-        />
+      <div className="flex min-h-0 flex-1 px-2 phone:px-0">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="relative min-h-0 flex-1">
+            <DockviewReact
+              // Phones and wider screens keep separate layouts, so crossing over starts afresh.
+              key={phone ? "phone" : "wide"}
+              className="dockview-theme-terra h-full"
+              components={components}
+              onReady={onReady}
+              floatingGroupBounds="boundedWithinViewport"
+            />
+          </div>
+          <Dock side="bottom" />
+        </div>
+        <Dock side="side" />
       </div>
       <StatusBar />
       {phone && <PhoneBar />}
