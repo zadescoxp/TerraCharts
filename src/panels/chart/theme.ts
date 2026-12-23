@@ -33,6 +33,7 @@ const AXIS_LINE = "rgba(255,255,255,0.07)";
 const ICON = {
   settings: "M1 3.5h10M1 8.5h10M4 1.5v4M8 6.5v4",
   eye: "M1 6L3.5 3.2H8.5L11 6L8.5 8.8H3.5Z M5.2 6h1.6",
+  plus: "M6 2v8M2 6h8",
   close: "M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5",
 };
 
@@ -66,7 +67,7 @@ function fmtVol(v: number) {
 }
 
 /** KLineChart styles matched to the TerraCharts tokens in globals.css. */
-export function buildStyles(s: ChartSettings, type: ChartType, precision = 2, phone = false): DeepPartial<Styles> {
+export function buildStyles(s: ChartSettings, type: ChartType, precision = 2, phone = false, orders = false): DeepPartial<Styles> {
   const UP = s.upColor;
   const DOWN = s.downColor;
   const NEUTRAL = COLORS.muted;
@@ -167,6 +168,8 @@ export function buildStyles(s: ChartSettings, type: ChartType, precision = 2, ph
       horizontal: {
         line: { color: "rgba(255,255,255,0.25)" },
         text: { backgroundColor: COLORS.overlay, borderColor: COLORS.overlay, family: FONT },
+        // The + that places an order at the price under the pointer.
+        features: orders ? [{ ...feature("plus"), size: 18, marginRight: 2, color: COLORS.text, backgroundColor: COLORS.overlay, activeBackgroundColor: COLORS.terra }] as never : [],
       },
       vertical: {
         line: { color: "rgba(255,255,255,0.25)" },
