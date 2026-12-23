@@ -105,8 +105,12 @@ export function Ticket({ inst, last, params, updateParams }: {
     </div>
   );
 
+  // Two columns where there is room, as in the dock. In one column the halves are `contents`, so the button can stick to the whole form.
   return (
-    <form className="mx-auto max-w-[420px] space-y-3 px-3 pt-3" onSubmit={(e) => (e.preventDefault(), submit())} aria-label="Paper order">
+    <div className="@container">
+    <form className="mx-auto flex max-w-[420px] flex-col gap-x-6 gap-y-3 px-3 pt-3 @md:grid @md:max-w-none @md:grid-cols-2" onSubmit={(e) => (e.preventDefault(), submit())} aria-label="Paper order">
+      <div className="contents @md:flex @md:flex-col @md:gap-3 @md:pb-3">
+      <div className="flex gap-2 *:flex-1 @md:flex-col @md:gap-3 @md:*:flex-none">
       <Choice
         label="Side"
         value={side}
@@ -115,6 +119,7 @@ export function Ticket({ inst, last, params, updateParams }: {
         onChange={(v) => (updateParams({ side: v }), change(setReduce)(false))}
       />
       <Choice label="Order type" value={type} options={[["market", "Market"], ["limit", "Limit"], ["stop", "Stop"]]} onChange={(v) => (updateParams({ type: v }), change(setAt)(v !== "market" && !at && last ? plain(last, precision ?? 2) : at))} />
+      </div>
 
       {type !== "market" && (
         <Num label={type === "limit" ? "Limit price" : "Trigger price"} value={at} onChange={change(setAt)} unit="$" placeholder={last ? plain(last, precision ?? 2) : ""} />
@@ -154,6 +159,8 @@ export function Ticket({ inst, last, params, updateParams }: {
           Only reduce my {position!.side > 0 ? "long" : "short"}
         </label>
       )}
+      </div>
+      <div className="contents @md:flex @md:flex-col @md:gap-3">
       {!closing && (
         <>
           <Slider label="Leverage" className="w-full min-w-0" value={leverage} min={1} max={100} origin={1} format={(v) => `${v}×`} onChange={(v) => (updateParams({ leverage: v }), setError(""))} />
@@ -178,12 +185,14 @@ export function Ticket({ inst, last, params, updateParams }: {
       </div>
 
       {/* Stays in view when the window is short. */}
-      <div className="sticky bottom-0 bg-surface pb-3">
+      <div className="sticky bottom-0 mt-auto bg-surface pb-3">
       <p role="status" className={cx("min-h-4 py-1.5 text-[12px]", error || problem ? "text-amber" : "text-muted")}>{error || problem || done}</p>
       <button disabled={!ready} title={last === undefined ? NO_PRICE : undefined} className="btn-primary h-9 w-full truncate rounded-lg px-2 text-[13px] font-semibold disabled:opacity-40 phone:h-11">
         {closing ? "Close" : side === "buy" ? "Buy" : "Sell"} {qty ? `${amount(closing ? Math.min(qty, position!.qty) : qty)} ` : ""}{inst?.base}
       </button>
       </div>
+      </div>
     </form>
+    </div>
   );
 }

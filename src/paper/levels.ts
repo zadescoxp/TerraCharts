@@ -4,18 +4,18 @@ import { useMemo } from "react";
 import { COLORS } from "@/charting/palette";
 import { useSettings } from "@/core/settings";
 import type { Instrument } from "@/core/types";
-import { liquidationPrice } from "./logic";
+import { liquidationPrice, type Order, type Position } from "./logic";
 import { stateOf, useAllAlgos, useConfig, usePaper } from "./store";
-import { amount } from "./text";
 
-export interface PaperLevel {
+interface Level {
+  key: string;
   value: number;
-  text: string;
   color: string;
-  /** Where its label starts, so that labels of close levels do not cover each other. */
-  x: number;
   solid?: boolean;
+  /** Name of the algo that holds the position. */
+  by?: string;
 }
+export type PaperLevel = Level & ({ kind: "position" | "stop" | "target" | "liquidation"; p: Position } | { kind: "order"; o: Order });
 
 /** Lines a chart shows for paper positions and waiting orders in its market. */
 export function usePaperLevels(inst: Instrument | undefined): PaperLevel[] {
@@ -27,26 +27,20 @@ export function usePaperLevels(inst: Instrument | undefined): PaperLevel[] {
   const id = inst?.id;
   return useMemo(() => {
     if (!id || !paper.account) return NONE;
-    const out: Omit<PaperLevel, "x">[] = [];
+    const out: PaperLevel[] = [];
     for (const p of Object.values(stateOf(paper).positions)) {
       if (p.instrumentId !== id) continue;
-      const by = p.book ? ` · ${algos.find((a) => a.id === p.book)?.name ?? "algo"}` : "";
-      out.push({ value: p.entry, text: `Paper ${p.side > 0 ? "long" : "short"} ${amount(p.qty)}${by}`, color: COLORS.terra, solid: true });
-      if (p.sl !== undefined) out.push({ value: p.sl, text: `Stop loss${by}`, color: down });
-      if (p.tp !== undefined) out.push({ value: p.tp, text: `Take profit${by}`, color: up });
+      const by = p.book ? (algos.find((a) => a.id === p.book)?.name ?? "Algo") : undefined;
+      out.push({ key: `${p.id}:position`, kind: "position", p, by, value: p.entry, color: COLORS.terra, solid: true });
+      if (p.sl !== undefined) out.push({ key: `${p.id}:stop`, kind: "stop", p, by, value: p.sl, color: down });
+      if (p.tp !== undefined) out.push({ key: `${p.id}:target`, kind: "target", p, by, value: p.tp, color: up });
       const liq = liquidationPrice(p, maintenance);
       // Lines far away would only be in the way when the scale is dragged.
-      if (liq !== undefined && Math.abs(liq / p.entry - 1) < 0.5) out.push({ value: liq, text: `Liquidation${by}`, color: COLORS.muted });
+      if (liq !== undefined && Math.abs(liq / p.entry - 1) < 0.5) out.push({ key: `${p.id}:liquidation`, kind: "liquidation", p, by, value: liq, color: COLORS.muted });
     }
     for (const o of paper.orders)
-      if (o.instrumentId === id && o.status === "open") out.push({ value: o.price, text: `${o.side > 0 ? "Buy" : "Sell"} ${o.type} ${amount(o.qty)}`, color: COLORS.muted });
-    let x = 8;
-    return out.map((l) => {
-      const at = x;
-      x += l.text.length * 6.5 + 20;
-      if (x > 520) x = 8;
-      return { ...l, x: at };
-    });
+      if (o.instrumentId === id && o.status === "open") out.push({ key: o.id, kind: "order", o, value: o.price, color: o.side > 0 ? up : down });
+    return out;
   }, [id, paper, algos, maintenance, up, down]);
 }
 const NONE: PaperLevel[] = [];

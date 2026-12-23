@@ -1,6 +1,6 @@
 {
   "name": "terracharts",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "license": "Apache-2.0",
   "repository": "github:zadescoxp/TerraCharts",
@@ -13,7 +13,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "node scripts/browser-landing.mjs && node scripts/browser-indicators.mjs && node scripts/browser-drawings.mjs && node scripts/browser-terminal.mjs && node scripts/browser-phone.mjs && node scripts/browser-settings.mjs && node scripts/browser-flow.mjs && node scripts/browser-paper.mjs && node scripts/browser-resilience.mjs",
+    "test:browser": "node scripts/browser-landing.mjs && node scripts/browser-indicators.mjs && node scripts/browser-drawings.mjs && node scripts/browser-terminal.mjs && node scripts/browser-phone.mjs && node scripts/browser-settings.mjs && node scripts/browser-flow.mjs && node scripts/browser-paper.mjs && node scripts/browser-paper-chart.mjs && node scripts/browser-resilience.mjs",
     "test:kinde": "npm run build && node scripts/browser-kinde.mjs",
     "test:cookies": "NEXT_PUBLIC_GA_ID=G-TEST npm run build && node scripts/browser-cookies.mjs",
     "backup": "node scripts/backup-db.mjs"

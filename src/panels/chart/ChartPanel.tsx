@@ -9,8 +9,9 @@ import { ANON_LIMITS, gate, useEntitlements, useGuest } from "@/core/entitlement
 import type { BackfillResponse, Candle, Resolution } from "@/core/types";
 import { getSettings, useSettings, zoneOf, type Settings } from "@/core/settings";
 import { openAlertForm, useAlerts } from "@/alerts/store";
-import { usePaperLevels } from "@/paper/levels";
+import { ChartTrading, useTradesOnChart } from "@/paper/ChartTrading";
 import { openPaper } from "@/paper/store";
+import { closeDock, useDocks } from "@/core/docks";
 import { useInstrument, loadInstruments } from "@/data/instruments";
 import { RESOLUTION_MS } from "@/core/types";
 import { subscribeKlines } from "@/data/live/klines";
@@ -105,7 +106,6 @@ function chartSettings(app: Settings, own?: Partial<ChartSettings>): ChartSettin
 }
 
 const ALERT_GROUP = "terra-alerts";
-const PAPER_GROUP = "terra-paper";
 
 export default function ChartPanel({ panelId, params, updateParams, setTitle }: PanelProps<ChartParams>) {
   const phone = usePhone();
@@ -134,6 +134,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
   const el = useRef<HTMLDivElement>(null);
   const chartRef = useRef<Chart | null>(null);
   const [dm, setDm] = useState<DrawingManager | null>(null);
+  const [chart, setChart] = useState<Chart | null>(null);
   const [status, setStatus] = useState("");
   const [filling, setFilling] = useState(true); // no candles yet
   const [indOpen, setIndOpen] = useState(false);
@@ -229,6 +230,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
     });
     dmRef.current = manager;
     setDm(manager);
+    setChart(chart);
 
     const onFeature = (data?: unknown) => {
       const d = data as { indicator?: Indicator; feature?: { id: string } } | undefined;
@@ -263,6 +265,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
       dispose(node);
       chartRef.current = null;
       dmRef.current = null;
+      setChart(null);
     };
   }, [removeIndicator, toggleIndicator, openEdit]);
 
@@ -410,20 +413,19 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
     return () => void chart.removeOverlay({ groupId: ALERT_GROUP });
   }, [alerts, inst, dm]);
 
-  // ---------- paper positions and orders ----------
-  const paperLevels = usePaperLevels(inst);
-  useEffect(() => {
-    const chart = chartRef.current;
-    if (!chart || !paperLevels.length) return;
-    for (const { value, ...extendData } of paperLevels)
-      chart.createOverlay({ name: "paperLevel", groupId: PAPER_GROUP, lock: true, points: [{ value }], extendData });
-    return () => void chart.removeOverlay({ groupId: PAPER_GROUP });
-  }, [paperLevels, dm]);
+  // ---------- paper trading ----------
+  const orders = useTradesOnChart(inst);
+  const trading = useDocks((s) => s.bottom.open);
+  /** A right-click then belongs to the drawing. */
+  const drawingBusy = useCallback(() => {
+    const s = dmRef.current?.getState();
+    return !!s && (!!s.selectedId || !!s.activeTool);
+  }, []);
 
   // ---------- styles / timezone / scale ----------
   useEffect(() => {
-    chartRef.current?.setStyles(buildStyles(settings, chartType, inst?.pricePrecision ?? 2, phone));
-  }, [settings, chartType, inst?.pricePrecision, dm, phone]);
+    chartRef.current?.setStyles(buildStyles(settings, chartType, inst?.pricePrecision ?? 2, phone, orders));
+  }, [settings, chartType, inst?.pricePrecision, dm, phone, orders]);
 
   useEffect(() => {
     chartRef.current?.setTimezone(zoneOf(settings.timezone));
@@ -691,7 +693,7 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
           <IconBtn title="Create alert (A)" onClick={() => openAlertForm(instrumentId)}>
             <BellPlus size={14} />
           </IconBtn>
-          <IconBtn title="Paper trade" onClick={() => openPaper(instrumentId, channel)}>
+          <IconBtn title="Paper trade" active={trading} onClick={() => (trading ? closeDock("bottom") : openPaper(instrumentId, channel))}>
             <ArrowLeftRight size={14} />
           </IconBtn>
           <IconBtn title="Export PNG" onClick={screenshot}>
@@ -710,13 +712,14 @@ export default function ChartPanel({ panelId, params, updateParams, setTitle }: 
             onLastByGroup={(g, t) => updateParams({ tools: { ...(params.tools ?? {}), [g]: t } })}
           />
         )}
-        <div className="relative min-w-0 flex-1">
+        <div className="@container relative min-w-0 flex-1 overflow-hidden">
           <div ref={el} className="absolute inset-0" />
           {filling && (
             <div className="pointer-events-none absolute inset-0">
               <LogoLoader size={56} label="Loading candles" />
             </div>
           )}
+          {chart && inst && <ChartTrading key={inst.id} chart={chart} inst={inst} channel={channel} busy={drawingBusy} />}
           {dm && <DrawingStyleBar dm={dm} />}
         </div>
       </div>

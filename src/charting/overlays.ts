@@ -144,26 +144,30 @@ registerOverlay<string>({
 
 // ---------- paper trades (not drawings either) ----------
 
-registerOverlay<{ text: string; color: string; x: number; solid?: boolean }>({
+/** `place` tells src/paper/ChartTrading.tsx where the line is, so its label can sit on it. */
+registerOverlay<{ text: string; color: string; solid?: boolean; place: (y: number | null) => void }>({
   name: "paperLevel",
   totalStep: 2,
   needDefaultPointFigure: false,
   needDefaultXAxisFigure: false,
   needDefaultYAxisFigure: false,
   createPointFigures: ({ coordinates: [p], bounding, overlay }) => {
-    const { text, color, x, solid } = overlay.extendData;
-    return p && [
-      {
-        type: "line", ignoreEvent: true,
-        attrs: { coordinates: [{ x: 0, y: p.y }, { x: bounding.width, y: p.y }] },
-        styles: { color: withAlpha(color, 0.7), size: 1, style: solid ? "solid" : "dashed", dashedValue: [6, 4] },
-      },
-      {
-        type: "text", ignoreEvent: true,
-        attrs: { x, y: p.y, text, align: "left", baseline: "middle" },
-        styles: { ...labelStyle(COLORS.text, COLORS.overlay), borderColor: color, borderSize: 1, borderStyle: "solid" },
-      },
-    ];
+    const { color, solid, place } = overlay.extendData;
+    place(p?.y ?? null);
+    return p && [{
+      type: "line", ignoreEvent: true,
+      attrs: { coordinates: [{ x: 0, y: p.y }, { x: bounding.width, y: p.y }] },
+      styles: { color: withAlpha(color, 0.7), size: 1, style: solid ? "solid" : "dashed", dashedValue: [6, 4] },
+    }];
+  },
+  createYAxisFigures: ({ coordinates: [p], bounding, overlay, yAxis }) => {
+    const left = yAxis?.isFromZero?.() ?? false;
+    const { color, text } = overlay.extendData;
+    return p && [{
+      type: "text", ignoreEvent: true,
+      attrs: { x: left ? 0 : bounding.width, y: p.y, text, align: left ? "left" : "right", baseline: "middle" },
+      styles: { ...labelStyle(COLORS.text, COLORS.overlay), borderColor: color, borderSize: 1, borderStyle: "solid" },
+    }];
   },
 });
 

@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { DockviewApi } from "dockview-react";
 import type { Instrument } from "./types";
 import { ANON_LIMITS, GUEST_PANELS, gate } from "./entitlements";
+import { closeDock, openDock } from "./docks";
 import { getPanel } from "./panels";
 import { isPhone } from "./phone";
 
@@ -68,19 +69,22 @@ function showChart(ch: LinkChannel) {
 let panelSeq = 0;
 
 /**
- * Open a panel by registry id. Enforces what guests may open.
+ * Open a panel by registry id. Enforces what guests may open. A panel with a
+ * dock opens there, unless `window` asks for a window.
  * `position` follows dockview's addPanel position option.
  */
 export function openPanel(
   panelType: string,
   params: Record<string, unknown> = {},
-  opts: { title?: string; position?: unknown; floating?: boolean } = {},
+  opts: { title?: string; position?: unknown; floating?: boolean; window?: boolean } = {},
 ) {
   const { api } = useWorkspace.getState();
   const def = getPanel(panelType);
   if (!api || !def) return;
   if (!GUEST_PANELS.includes(panelType) && !gate("pro-panel")) return;
   const phone = isPhone();
+  if (def.dock && !opts.window && !(phone && def.dock === "side")) return openDock(def.dock, params);
+  if (phone && def.dock) closeDock("bottom"); // no room for both
   // With one window on screen a second copy would only be in the way.
   const same = phone ? api.panels.find((p) => p.params?.panelType === panelType) : undefined;
   if (same) {

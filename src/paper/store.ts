@@ -3,13 +3,13 @@
 import { gate } from "@/core/entitlements";
 import { synced } from "@/core/synced";
 import type { Instrument } from "@/core/types";
-import { openPanel, useWorkspace } from "@/core/workspace";
+import { openPanel, useWorkspace, type LinkChannel } from "@/core/workspace";
 import { liveStats } from "@/data/live/hub";
 import { useTickers } from "@/data/live/tickers";
 import { isAlgo, MAX_ALGOS, mergeAlgos, type Algo, type AlgoSetup } from "./algos";
 import {
   addEntries, apply, BOUNDS, byTime, clampTo, compact, DEFAULT_CONFIG, emptyState, isEntry, isOrder, keyOf, MAX_ORDERS, mergeAccounts, mergeOrders,
-  newAccount, NO_CASH, parseAccount, parseConfig, trade,
+  newAccount, NO_CASH, parseAccount, parseConfig, levelsProblem, trade, waitProblem,
   type Account, type Config, type Entry, type Intent, type Order, type Position, type Side, type State,
 } from "./logic";
 
@@ -163,11 +163,22 @@ export function placeOrder(d: Draft): string {
   if (!d.price || !(d.price > 0)) return "Enter a price.";
   // A limit order the market already reaches trades at once, like any market order.
   if (d.type === "limit" && (now - d.price) * d.side <= 0) return make({ ...base, ref: now, limit: d.price, why: "limit" });
-  if (d.type === "stop" && (now - d.price) * d.side >= 0) return `A ${d.side > 0 ? "buy" : "sell"} stop has to be ${d.side > 0 ? "above" : "below"} the price.`;
+  const wrong = waitProblem(d.side, d.type, d.price, now);
+  if (wrong) return wrong;
   if (p.orders.filter((o) => o.status === "open").length >= MAX_ORDERS) return `You have ${MAX_ORDERS} open orders. Cancel one to add another.`;
   const at = Date.now();
   const { book: _, ...rest } = base;
   store.set((v) => ({ ...v, orders: [{ ...rest, id: crypto.randomUUID(), type: d.type as Order["type"], price: d.price!, status: "open", createdAt: at, updatedAt: at }, ...v.orders] }));
+  return "";
+}
+
+/** Give a waiting order another price. Returns what went wrong, or an empty string. */
+export function moveOrder(o: Order, price: number): string {
+  const now = livePrice(o.instrumentId);
+  if (!now) return NO_PRICE;
+  const wrong = waitProblem(o.side, o.type, price, now) || levelsProblem(o.side, price, o.sl, o.tp);
+  if (wrong) return wrong;
+  store.set((p) => ({ ...p, orders: p.orders.map((x) => (x.id === o.id && x.status === "open" ? { ...x, price, updatedAt: Date.now() } : x)) }));
   return "";
 }
 
@@ -191,8 +202,13 @@ export function dropPosition(p: Position) {
   });
 }
 
-export function setLevels(p: Position, sl: number | undefined, tp: number | undefined) {
+/** Change the stop and target of a position. With the price now, refuses levels it has already passed. */
+export function setLevels(p: Position, sl: number | undefined, tp: number | undefined, now?: number): string {
+  // Only what changes is checked: removing one must work even when the other has just been reached.
+  const wrong = now ? levelsProblem(p.side, now, sl === p.sl ? undefined : sl, tp === p.tp ? undefined : tp) : "";
+  if (wrong) return wrong;
   commit([{ kind: "levels", id: crypto.randomUUID(), time: stamp(getPaper()), book: p.book, instrumentId: p.instrumentId, label: p.label, sl, tp }]);
+  return "";
 }
 
 // ---------------------------------------------------------------- algos
@@ -221,12 +237,10 @@ export function removeAlgo(id: string): string {
   return "";
 }
 
-/** Bring up the paper trading window, showing a market when one is given. */
-export function openPaper(instrumentId?: string, channel: keyof ReturnType<typeof useWorkspace.getState>["channels"] = "terra") {
+/** Bring up the paper trading panel under the charts, for a market when one is given. */
+export function openPaper(instrumentId?: string, channel: LinkChannel = "terra") {
   if (!gate("paper-trading")) return;
-  const { api, channels } = useWorkspace.getState();
-  if (instrumentId && channels[channel] !== instrumentId) useWorkspace.getState().setChannelInstrument(channel, instrumentId);
-  const open = api?.panels.find((p) => p.params?.panelType === "paper" && (p.params?.channel ?? "terra") === channel);
-  if (open) open.api.setActive();
-  else openPanel("paper", { channel });
+  const { channels, setChannelInstrument } = useWorkspace.getState();
+  if (instrumentId && channels[channel] !== instrumentId) setChannelInstrument(channel, instrumentId);
+  openPanel("paper", { channel });
 }

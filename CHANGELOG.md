@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (23 December 2026)
+
+- **Paper trading panel:** the order form, positions, orders, history and results now sit in a panel under
+  the charts, so nothing you are looking at is covered. Drag its edge to resize it. Open it from the
+  status bar, or from the button on a chart.
+- **Trade on the chart:** buy and sell buttons on each chart, and a right-click or the + beside the price
+  scale to place a limit or stop order at that price. Drag an order, stop loss or take profit to change
+  it, and close or cancel from its label. The buttons can be turned off in Settings, under Paper trading.
+- **Algos at the side:** algos open beside the windows. They can still be opened as a window.
+
 ## 1.1.0 (22 December 2026)
 
 - **Paper trading:** a practice account at live prices, with market, limit and stop orders, stop loss,

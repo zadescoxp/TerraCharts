@@ -1,9 +1,11 @@
 "use client";
 
-import { Settings2 } from "lucide-react";
+import { PanelRight, Settings2, SquareArrowOutUpRight, X } from "lucide-react";
+import { closeDock, openDock } from "@/core/docks";
 import type { PanelProps } from "@/core/panels";
+import { usePhone } from "@/core/phone";
 import { openSettings } from "@/core/settingsDialog";
-import { useWorkspace, type LinkChannel } from "@/core/workspace";
+import { openPanel, useWorkspace, type LinkChannel } from "@/core/workspace";
 import { useInstrument } from "@/data/instruments";
 import { PRESETS, type AlgoSetup } from "@/paper/algos";
 import { getConfig, useAllAlgos, usePaper } from "@/paper/store";
@@ -28,7 +30,8 @@ function fresh(instrumentId: string, label: string): AlgoSetup {
   return { ...setup, name: title, instrumentId, label, size: { unit: "percent", value: 0.25 }, leverage: getConfig().leverage };
 }
 
-export default function AlgosPanel({ params, updateParams }: PanelProps<AlgosParams>) {
+export default function AlgosPanel({ panelId, params, updateParams, dock }: PanelProps<AlgosParams>) {
+  const phone = usePhone();
   const channel = params.channel ?? "terra";
   const { account } = usePaper();
   const algos = useAllAlgos().filter((a) => !a.deleted);
@@ -58,6 +61,15 @@ export default function AlgosPanel({ params, updateParams }: PanelProps<AlgosPar
         <div className="ml-auto flex items-center gap-1.5">
           {running > 0 && <span className="num text-[11px] text-muted">{running} running</span>}
           <IconBtn title="Paper trading settings" onClick={() => openSettings("paper")}><Settings2 size={14} /></IconBtn>
+          {dock && (
+            <>
+              <IconBtn title="Open as a window" onClick={() => (openPanel("algos", { ...params }, { window: true }), closeDock(dock))}><SquareArrowOutUpRight size={14} /></IconBtn>
+              <IconBtn title="Hide algos" onClick={() => closeDock(dock)}><X size={15} /></IconBtn>
+            </>
+          )}
+          {!dock && !phone && (
+            <IconBtn title="Move to the side" onClick={() => (openDock("side", { ...params }), useWorkspace.getState().api?.getPanel(panelId)?.api.close())}><PanelRight size={14} /></IconBtn>
+          )}
         </div>
       </Toolbar>
       <div className="min-h-0 flex-1">

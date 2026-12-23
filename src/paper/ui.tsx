@@ -6,6 +6,7 @@ import { ArrowLeftRight, Bot, X } from "lucide-react";
 import { registerCommand } from "@/core/commands";
 import { GATES_ENABLED, useEntitlements } from "@/core/entitlements";
 import type { Instrument } from "@/core/types";
+import { toggleDock, useDocks } from "@/core/docks";
 import { openPanel, useWorkspace } from "@/core/workspace";
 import { subscribeTicker, useTickers } from "@/data/live/tickers";
 import { AssetLogo } from "@/data/logos";
@@ -37,6 +38,26 @@ export function PaperTrading() {
     return () => offs.forEach((off) => off());
   }, []);
   return <Notices />;
+}
+
+/** Opens the two docks from the status bar, and shows how open trades are doing. */
+export function DockButtons() {
+  const bottom = useDocks((s) => s.bottom.open), side = useDocks((s) => s.side.open);
+  const { paper, positions, open } = useAccount();
+  const running = useAllAlgos().filter((a) => !a.deleted && a.status === "running").length;
+  const button = (on: boolean) => cx("flex h-5 items-center gap-1.5 rounded-md px-2 hover:bg-white/6 hover:text-text", on && "bg-terra-soft text-terra");
+  return (
+    <span className="ml-auto flex items-center gap-1 phone:hidden">
+      <button aria-pressed={bottom} onClick={() => toggleDock("bottom", () => openPaper())} className={button(bottom)}>
+        <ArrowLeftRight size={12} /> Paper trading
+        {!!paper.account && positions.length > 0 && <span className={cx("num", (open ?? 0) > 0 ? "text-up" : (open ?? 0) < 0 && "text-down")}>{money(open, true)}</span>}
+      </button>
+      <button aria-pressed={side} onClick={() => toggleDock("side", () => openPanel("algos"))} className={button(side)}>
+        <Bot size={12} /> Algos
+        {running > 0 && <span className="num text-text">{running} running</span>}
+      </button>
+    </span>
+  );
 }
 
 interface Notice {
@@ -77,7 +98,7 @@ function Notices() {
 
   if (!list.length) return null;
   return (
-    <div role="status" aria-label="Paper trades" className="fixed bottom-10 left-4 z-[95] flex w-80 flex-col gap-2 phone:bottom-auto phone:right-4 phone:top-14 phone:w-auto">
+    <div role="status" aria-label="Paper trades" className="fixed bottom-[calc(2.5rem+var(--dock-h,0px))] left-4 z-[95] flex w-80 flex-col gap-2 phone:bottom-auto phone:right-4 phone:top-14 phone:w-auto">
       {list.slice(0, 3).map((n) => (
         <div key={n.id} className="sheet flex items-start gap-3 p-3">
           <MarketLogo id={n.instrumentId} label={n.label} size={28} />

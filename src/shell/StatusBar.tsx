@@ -6,6 +6,7 @@ import { useSettings, zoneLabel, zoneOf } from "@/core/settings";
 import { useWorkspace } from "@/core/workspace";
 import { VENUE_LABEL } from "@/data/logos";
 import type { Venue } from "@/core/types";
+import { DockButtons } from "@/paper/ui";
 
 interface Health {
   ok: boolean;
@@ -87,7 +88,8 @@ export function StatusBar() {
         {text}
       </span>
       <span className="num text-faint phone:hidden">{count.toLocaleString()} markets</span>
-      <span className="num ml-auto text-faint phone:hidden">{now.toLocaleTimeString("en-GB", { timeZone: zoneOf(zone) })} {zone === "UTC" ? "UTC" : zone === "local" ? "local" : zoneLabel(zone)}</span>
+      <DockButtons />
+      <span className="num text-faint phone:hidden">{now.toLocaleTimeString("en-GB", { timeZone: zoneOf(zone) })} {zone === "UTC" ? "UTC" : zone === "local" ? "local" : zoneLabel(zone)}</span>
     </footer>
   );
 }

@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { Download, Pencil, X } from "lucide-react";
 import { useSettings, zoneOf } from "@/core/settings";
-import { useWorkspace } from "@/core/workspace";
+import { useDocks } from "@/core/docks";
+import { useWorkspace, type LinkChannel } from "@/core/workspace";
 import { VENUE_LABEL } from "@/data/logos";
 import { levelsProblem, liquidationPrice, openPnl, rowsOf, totalsOf, WHY, type Order, type Position, type State } from "@/paper/logic";
 import { cancelOrder, closePosition, dropPosition, setLevels, useConfig, type Paper } from "@/paper/store";
@@ -12,7 +13,8 @@ import { MarketLogo, Num, useBookName, venueOf } from "@/paper/ui";
 import { Modal, cx } from "../chart/ui";
 import { SeriesChart, dirClass } from "../market-watch/shared";
 
-const show = (id: string) => useWorkspace.getState().setChannelInstrument("terra", id);
+/** Brings a market up on the charts this panel is linked to. */
+const show = (id: string) => useWorkspace.getState().setChannelInstrument((useDocks.getState().bottom.params.channel as LinkChannel | undefined) ?? "terra", id);
 
 export function useWhen() {
   const zone = useSettings((s) => s.timezone);

@@ -1,7 +1,7 @@
 import { describe as suite, expect, it } from "vitest";
 import {
   addEntries, apply, compact, DEFAULT_CONFIG, emptyState, freeCash, fundingDue, isEntry, isOrder, keyOf, levelsProblem, liquidationPrice, maxValue,
-  mergeAccounts, mergeOrders, newAccount, openPnl, parseAccount, parseConfig, roundQty, rowsOf, tick, totalsOf, trade, walk,
+  mergeAccounts, mergeOrders, newAccount, openPnl, parseAccount, parseConfig, roundQty, rowsOf, tick, totalsOf, trade, waitingAt, waitProblem, walk,
   type Config, type Entry, type Fill, type Order, type State,
 } from "./logic";
 
@@ -268,5 +268,26 @@ suite("checks", () => {
     expect(isEntry({ ...fill(), qty: null })).toBe(false);
     expect(isOrder(order({ price: 0 }))).toBe(false);
     expect(parseAccount({ ...newAccount("x", 1, 1), base: { cash: "1" } })).toBeNull();
+  });
+});
+
+suite("orders placed on the chart", () => {
+  it("offers what can wait on each side of the price", () => {
+    expect(waitingAt(90, 100)).toEqual([{ side: 1, type: "limit" }, { side: -1, type: "stop" }]);
+    expect(waitingAt(110, 100)).toEqual([{ side: -1, type: "limit" }, { side: 1, type: "stop" }]);
+    expect(waitingAt(100, 100)).toEqual([]);
+  });
+  it("refuses a price on the wrong side", () => {
+    expect(waitProblem(1, "limit", 90, 100)).toBe("");
+    expect(waitProblem(1, "limit", 110, 100)).toBe("A buy limit has to be below the price.");
+    expect(waitProblem(-1, "limit", 90, 100)).toBe("A sell limit has to be above the price.");
+    expect(waitProblem(1, "stop", 90, 100)).toBe("A buy stop has to be above the price.");
+    expect(waitProblem(-1, "stop", 100, 100)).toBe("A sell stop has to be below the price.");
+    expect(waitProblem(1, "limit", 0, 100)).toBe("Enter a price above zero.");
+    expect(waitProblem(1, "limit", NaN, 100)).toBe("Enter a price above zero.");
+  });
+  it("reads settings saved before the chart buttons existed", () => {
+    expect(parseConfig({ notify: false }).onChart).toBe(true);
+    expect(parseConfig({ onChart: false }).onChart).toBe(false);
   });
 });
