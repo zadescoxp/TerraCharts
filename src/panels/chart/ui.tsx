@@ -57,13 +57,16 @@ export function Popover({
   children,
   className,
   anchor,
+  room = 360,
 }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
   className?: string;
   /** When given, render fixed next to this rect (via portal) so scroll containers can't clip it. */
-  anchor?: DOMRect | null;
+  anchor?: Pick<DOMRect, "right" | "top"> | null;
+  /** Height kept free below an anchored menu. */
+  room?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -99,7 +102,7 @@ export function Popover({
     );
   }
   if (anchor && typeof document !== "undefined") {
-    const top = Math.max(8, Math.min(anchor.top, window.innerHeight - 360));
+    const top = Math.max(8, Math.min(anchor.top, window.innerHeight - room));
     return createPortal(
       <div ref={ref} className={cls} style={{ left: anchor.right + 6, top }}>
         {children}
