@@ -27,6 +27,7 @@ src/core/                 shared contracts — change with care
   panels.ts               panel registry (registerPanel / PanelProps)
   commands.ts             ⌘K command registry (registerCommand)
   workspace.ts            dockview api, link channels, openPanel()
+  docks.ts                the panels below and beside the windows
   entitlements.ts         gate(feature) + sign-in prompt state, ANON_LIMITS
 src/landing/              landing page: heat field, live windows, scroll motion
 src/shell/                top bar, ⌘K palette, sign-in dialog, layouts, status bar
@@ -106,7 +107,13 @@ src/server/               server only: db.ts (SQLite), venues/*, backfill/*
   app was closed. Inside one candle the worse outcome is assumed: a stop comes
   before a target. Algos read closed candles and trade at the next open, both
   live and in `backtest`. Prefs: `paper`, `paper:algos`, `paper:settings`.
-  Windows are `src/panels/paper` and `src/panels/algos`; gate `paper-trading`.
+  Panels are `src/panels/paper` and `src/panels/algos`; gate `paper-trading`.
+  `ChartTrading.tsx` trades on a chart: the lines are chart overlays, their
+  labels are HTML placed on them.
+- **Docks** (`src/core/docks.ts`, `src/shell/Dock.tsx`): a panel with
+  `dock: "bottom" | "side"` in its definition opens there through `openPanel`,
+  and gets `dock` in its props. `{ window: true }` still opens a window. On a
+  phone the side dock is a window. Kept on the device as `terra:docks:v1`.
 - **Logos**: `scripts/fetch-logos.mjs` fills `public/logos/assets` and
   `catalog/logos.json`. Run it when venues list new assets, then raise
   `CATALOG_VERSION`. `AssetLogo` shows a letter badge when there is none.
