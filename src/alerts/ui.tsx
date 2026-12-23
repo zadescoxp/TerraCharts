@@ -41,7 +41,7 @@ export function Alerts() {
   return (
     <>
       {unseen.length > 0 && (
-        <div role="alert" aria-label="Alerts that went off" className="fixed bottom-10 right-4 z-[96] flex w-80 flex-col gap-2 phone:bottom-20 phone:left-4 phone:w-auto">
+        <div role="alert" aria-label="Alerts that went off" className="fixed bottom-[calc(2.5rem+var(--dock-h,0px))] right-4 z-[96] flex w-80 flex-col gap-2 phone:bottom-[calc(5rem+var(--dock-h,0px))] phone:left-4 phone:w-auto">
           {unseen.slice(0, 3).map((a) => (
             <div key={a.id} className="sheet flex items-start gap-3 p-3">
               <Logo a={a} size={28} />
