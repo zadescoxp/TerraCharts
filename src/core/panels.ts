@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
+import type { DockSide } from "./docks";
 
 /** Props every panel receives from the window manager. */
 export interface PanelProps<P = Record<string, unknown>> {
@@ -11,6 +12,8 @@ export interface PanelProps<P = Record<string, unknown>> {
   updateParams: (patch: Partial<P>) => void;
   /** Rename the tab. */
   setTitle: (title: string) => void;
+  /** Set when shown beside the windows instead of as one. */
+  dock?: DockSide;
 }
 
 export type PanelCategory = "charts" | "futures" | "options" | "market" | "paper" | "tools";
@@ -25,6 +28,8 @@ export interface PanelDefinition<P = Record<string, unknown>> {
   /** Lazily-imported component. */
   component: ComponentType<PanelProps<P>>;
   defaultParams?: P;
+  /** Opens in this dock, so nothing on screen is covered. On a phone the side dock is a window. */
+  dock?: DockSide;
   /** Search keywords for Cmd+K. */
   keywords?: string[];
 }
